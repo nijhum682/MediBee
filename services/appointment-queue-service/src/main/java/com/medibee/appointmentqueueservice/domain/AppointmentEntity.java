@@ -1,0 +1,95 @@
+package com.medibee.appointmentqueueservice.domain;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.UUID;
+
+/**
+ * JPA entity backed by the appointments table in appointment_db.
+ * Cross-service doctor and patient references are stored strictly as UUIDs.
+ */
+@Entity
+@Table(name = "appointments")
+public class AppointmentEntity {
+
+    @Id
+    private UUID id;
+
+    @Column(name = "doctor_id", nullable = false)
+    private UUID doctorId;
+
+    @Column(name = "patient_id", nullable = false)
+    private UUID patientId;
+
+    @Column(name = "appointment_date", nullable = false)
+    private LocalDate appointmentDate;
+
+    @Column(name = "slot_start", nullable = false)
+    private LocalTime slotStart;
+
+    @Column(name = "slot_end", nullable = false)
+    private LocalTime slotEnd;
+
+    @Column(name = "time_zone", nullable = false, length = 64)
+    private String timeZone;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false, length = 32)
+    private AppointmentStatus status;
+
+    @Column(name = "created_at", nullable = false)
+    private Instant createdAt;
+
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
+
+    protected AppointmentEntity() {
+    }
+
+    public UUID getId() {
+        return id;
+    }
+
+    public UUID getDoctorId() {
+        return doctorId;
+    }
+
+    public UUID getPatientId() {
+        return patientId;
+    }
+
+    public LocalDate getAppointmentDate() {
+        return appointmentDate;
+    }
+
+    public LocalTime getSlotStart() {
+        return slotStart;
+    }
+
+    public LocalTime getSlotEnd() {
+        return slotEnd;
+    }
+
+    public String getTimeZone() {
+        return timeZone;
+    }
+
+    public AppointmentStatus getStatus() {
+        return status;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
+    }
+}
