@@ -22,6 +22,9 @@ public class AppointmentEntity {
     @Id
     private UUID id;
 
+    @Column(name = "booking_reference", nullable = false, length = 32)
+    private String bookingReference;
+
     @Column(name = "doctor_id", nullable = false)
     private UUID doctorId;
 
@@ -44,6 +47,15 @@ public class AppointmentEntity {
     @Column(name = "status", nullable = false, length = 32)
     private AppointmentStatus status;
 
+    @Column(name = "reason", length = 250)
+    private String reason;
+
+    @Column(name = "cancelled_at")
+    private Instant cancelledAt;
+
+    @Column(name = "cancellation_reason", length = 250)
+    private String cancellationReason;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -53,8 +65,45 @@ public class AppointmentEntity {
     protected AppointmentEntity() {
     }
 
+    public AppointmentEntity(
+            UUID id,
+            String bookingReference,
+            UUID doctorId,
+            UUID patientId,
+            LocalDate appointmentDate,
+            LocalTime slotStart,
+            LocalTime slotEnd,
+            String timeZone,
+            AppointmentStatus status,
+            String reason,
+            Instant now) {
+        this.id = id;
+        this.bookingReference = bookingReference;
+        this.doctorId = doctorId;
+        this.patientId = patientId;
+        this.appointmentDate = appointmentDate;
+        this.slotStart = slotStart;
+        this.slotEnd = slotEnd;
+        this.timeZone = timeZone;
+        this.status = status;
+        this.reason = reason;
+        this.createdAt = now;
+        this.updatedAt = now;
+    }
+
+    public void markCancelled(String cancellationReason, Instant now) {
+        this.status = AppointmentStatus.CANCELLED;
+        this.cancellationReason = cancellationReason;
+        this.cancelledAt = now;
+        this.updatedAt = now;
+    }
+
     public UUID getId() {
         return id;
+    }
+
+    public String getBookingReference() {
+        return bookingReference;
     }
 
     public UUID getDoctorId() {
@@ -83,6 +132,18 @@ public class AppointmentEntity {
 
     public AppointmentStatus getStatus() {
         return status;
+    }
+
+    public String getReason() {
+        return reason;
+    }
+
+    public Instant getCancelledAt() {
+        return cancelledAt;
+    }
+
+    public String getCancellationReason() {
+        return cancellationReason;
     }
 
     public Instant getCreatedAt() {

@@ -3,6 +3,7 @@ package com.medibee.appointmentqueueservice.repository;
 import com.medibee.appointmentqueueservice.domain.AppointmentEntity;
 import com.medibee.appointmentqueueservice.domain.AppointmentStatus;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -15,5 +16,13 @@ public interface AppointmentRepository extends JpaRepository<AppointmentEntity, 
     List<AppointmentEntity> findByDoctorIdAndAppointmentDateAndStatusNot(
             UUID doctorId,
             LocalDate appointmentDate,
+            AppointmentStatus excludedStatus);
+
+    List<AppointmentEntity> findByPatientIdOrderByAppointmentDateDescSlotStartDesc(UUID patientId);
+
+    boolean existsByPatientIdAndAppointmentDateAndSlotStartAndStatusNot(
+            UUID patientId,
+            LocalDate appointmentDate,
+            LocalTime slotStart,
             AppointmentStatus excludedStatus);
 }
