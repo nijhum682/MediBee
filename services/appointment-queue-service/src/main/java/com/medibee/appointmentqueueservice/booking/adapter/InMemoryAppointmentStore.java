@@ -1,0 +1,172 @@
+package com.medibee.appointmentqueueservice.booking.adapter;
+
+import com.medibee.appointmentqueueservice.availability.model.BookedSlot;
+import com.medibee.appointmentqueueservice.availability.port.BookedSlotReader;
+import com.medibee.appointmentqueueservice.booking.model.AppointmentRecord;
+import com.medibee.appointmentqueueservice.booking.port.AppointmentStore;
+import com.medibee.appointmentqueueservice.booking.service.AppointmentNotFoundException;
+import com.medibee.appointmentqueueservice.booking.service.SlotConflictException;
+import com.medibee.appointmentqueueservice.config.AppointmentProperties;
+import com.medibee.appointmentqueueservice.domain.AppointmentStatus;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.context.annotation.Profile;
+import org.springframework.stereotype.Component;
+
+/**
+ * Thread-safe in-memory AppointmentStore and BookedSlotReader for the database-free local profile.
+ */
+@Component
+@Profile("local")
+public class InMemoryAppointmentStore implements AppointmentStore, BookedSlotReader {
+
+    private record DoctorSlotKey(UUID doctorId, LocalDate date, LocalTime startTime) {
+    }
+
+    private record PatientSlotKey(UUID patientId, LocalDate date, LocalTime startTime) {
+    }
+
+    private final Map<UUID, AppointmentRecord> appointmentsById = new ConcurrentHashMap<>();
+    private final Map<DoctorSlotKey, UUID> activeDoctorSlots = new ConcurrentHashMap<>();
+    private final Map<PatientSlotKey, UUID> activePatientSlots = new ConcurrentHashMap<>();
+    private final Object bookingLock = new Object();
+
+    public InMemoryAppointmentStore(AppointmentProperties properties, Clock hospitalClock) {
+        if (properties.isLocalDemoData()) {
+            LocalDate today = LocalDate.now(hospitalClock);
+            LocalDate tomorrow = today.plusDays(1);
+            Instant now = hospitalClock.instant();
+
+            seedDemoBooking(
+                    UUID.fromString("11111111-1111-4111-8111-111111111101"),
+                    "Dr. Amina Rahman (Demo)",
+                    "Cardiology",
+                    UUID.fromString("22222222-2222-4222-8222-222222222299"),
+                    today,
+                    LocalTime.of(9, 30),
+                    LocalTime.of(9, 45),
+                    properties.getZoneId(),
+                    now);
+            seedDemoBooking(
+                    UUID.fromString("11111111-1111-4111-8111-111111111101"),
+                    "Dr. Amina Rahman (Demo)",
+                    "Cardiology",
+                    UUID.fromString("22222222-2222-4222-8222-222222222298"),
+                    tomorrow,
+                    LocalTime.of(10, 0),
+                    LocalTime.of(10, 15),
+                    properties.getZoneId(),
+                    now);
+            seedDemoBooking(
+                    UUID.fromString("11111111-1111-4111-8111-111111111102"),
+                    "Dr. Tariq Karim (Demo)",
+                    "Neurology",
+                    UUID.fromString("22222222-2222-4222-8222-222222222297"),
+                    today,
+                    LocalTime.of(14, 40),
+                    LocalTime.of(15, 0),
+                    properties.getZoneId(),
+                    now);
+        }
+    }
+
+    private void seedDemoBooking(
+            UUID doctorId,
+            String doctorName,
+            String department,
+            UUID patientId,
+            LocalDate date,
+            LocalTime start,
+            LocalTime end,
+            String zoneId,
+            Instant now) {
+        UUID id = UUID.randomUUID();
+        var record = new AppointmentRecord(
+                id,
+                "MB-DEMO-" + id.toString().substring(0, 6).toUpperCase(),
+                doctorId,
+                doctorName,
+                department,
+                patientId,
+                date,
+                start,
+                end,
+                zoneId,
+                AppointmentStatus.BOOKED,
+                "Seeded demo slot",
+                null,
+                now,
+                null);
+        createBooking(record);
+    }
+
+    @Override
+    public AppointmentRecord createBooking(AppointmentRecord candidate) {
+        var doctorKey = new DoctorSlotKey(
+                candidate.doctorId(), candidate.appointmentDate(), candidate.slotStart());
+        var patientKey = new PatientSlotKey(
+                candidate.patientId(), candidate.appointmentDate(), candidate.slotStart());
+
+        synchronized (bookingLock) {
+            if (activeDoctorSlots.containsKey(doctorKey)) {
+                throw new SlotConflictException("Selected time slot is already booked");
+            }
+            if (activePatientSlots.containsKey(patientKey)) {
+                throw new SlotConflictException("You already have an active appointment at this time");
+            }
+            appointmentsById.put(candidate.id(), candidate);
+            activeDoctorSlots.put(doctorKey, candidate.id());
+            activePatientSlots.put(patientKey, candidate.id());
+            return candidate;
+        }
+    }
+
+    @Override
+    public Optional<AppointmentRecord> findById(UUID appointmentId) {
+        return Optional.ofNullable(appointmentsById.get(appointmentId));
+    }
+
+    @Override
+    public List<AppointmentRecord> findByPatientId(UUID patientId) {
+        return appointmentsById.values().stream()
+                .filter(record -> record.patientId().equals(patientId))
+                .sorted(Comparator.comparing(AppointmentRecord::appointmentDate).reversed()
+                        .thenComparing(Comparator.comparing(AppointmentRecord::slotStart).reversed()))
+                .toList();
+    }
+
+    @Override
+    public AppointmentRecord saveCancellation(UUID appointmentId, String cancellationReason, Instant cancelledAt) {
+        synchronized (bookingLock) {
+            AppointmentRecord existing = appointmentsById.get(appointmentId);
+            if (existing == null) {
+                throw new AppointmentNotFoundException("Appointment not found: " + appointmentId);
+            }
+            AppointmentRecord updated = existing.cancel(cancellationReason, cancelledAt);
+            appointmentsById.put(appointmentId, updated);
+            activeDoctorSlots.remove(new DoctorSlotKey(
+                    existing.doctorId(), existing.appointmentDate(), existing.slotStart()));
+            activePatientSlots.remove(new PatientSlotKey(
+                    existing.patientId(), existing.appointmentDate(), existing.slotStart()));
+            return updated;
+        }
+    }
+
+    @Override
+    public List<BookedSlot> findBookedSlots(UUID doctorId, LocalDate date) {
+        return appointmentsById.values().stream()
+                .filter(record -> record.doctorId().equals(doctorId)
+                        && record.appointmentDate().equals(date)
+                        && record.status() != AppointmentStatus.CANCELLED)
+                .map(record -> new BookedSlot(record.slotStart(), record.slotEnd()))
+                .toList();
+    }
+}
