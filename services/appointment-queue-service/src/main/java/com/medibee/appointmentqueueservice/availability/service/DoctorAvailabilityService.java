@@ -9,6 +9,11 @@ import com.medibee.appointmentqueueservice.availability.model.SlotStatus;
 import com.medibee.appointmentqueueservice.availability.model.TimeSlotDto;
 import com.medibee.appointmentqueueservice.availability.port.BookedSlotReader;
 import com.medibee.appointmentqueueservice.availability.port.DoctorScheduleClient;
+import com.medibee.appointmentqueueservice.availability.strategy.BufferedSlotStrategy;
+import com.medibee.appointmentqueueservice.availability.strategy.FixedIntervalSlotStrategy;
+import com.medibee.appointmentqueueservice.availability.strategy.SlotAllocationStrategy;
+import com.medibee.appointmentqueueservice.availability.strategy.SlotAllocationStrategy.SlotInterval;
+import com.medibee.appointmentqueueservice.availability.strategy.SlotAllocationStrategyResolver;
 import com.medibee.appointmentqueueservice.config.AppointmentProperties;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -20,6 +25,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
@@ -34,16 +40,31 @@ public class DoctorAvailabilityService {
     private final BookedSlotReader bookedSlotReader;
     private final AppointmentProperties properties;
     private final Clock hospitalClock;
+    private final SlotAllocationStrategyResolver strategyResolver;
 
     public DoctorAvailabilityService(
             DoctorScheduleClient scheduleClient,
             BookedSlotReader bookedSlotReader,
             AppointmentProperties properties,
             Clock hospitalClock) {
+        this(scheduleClient, bookedSlotReader, properties, hospitalClock,
+                new SlotAllocationStrategyResolver(List.of(
+                        new BufferedSlotStrategy(),
+                        new FixedIntervalSlotStrategy())));
+    }
+
+    @Autowired
+    public DoctorAvailabilityService(
+            DoctorScheduleClient scheduleClient,
+            BookedSlotReader bookedSlotReader,
+            AppointmentProperties properties,
+            Clock hospitalClock,
+            SlotAllocationStrategyResolver strategyResolver) {
         this.scheduleClient = scheduleClient;
         this.bookedSlotReader = bookedSlotReader;
         this.properties = properties;
         this.hospitalClock = hospitalClock;
+        this.strategyResolver = strategyResolver;
     }
 
     public List<SchedulableDoctorDto> listSchedulableDoctors() {
@@ -141,16 +162,11 @@ public class DoctorAvailabilityService {
                 continue;
             }
             int duration = resolveDuration(window.slotDurationMinutes(), fallbackDuration);
-            LocalTime cursor = window.startTime();
-
-            while (!cursor.plusMinutes(duration).isAfter(window.endTime())) {
-                LocalTime slotEnd = cursor.plusMinutes(duration);
-                if (!slotEnd.isAfter(cursor)) {
-                    break;
-                }
-                TimeSlotDto slot = toTimeSlot(date, cursor, slotEnd, zoneId, now, bookedSlots);
-                slotMap.putIfAbsent(cursor, slot);
-                cursor = slotEnd;
+            SlotAllocationStrategy strategy = strategyResolver.resolve(window);
+            for (SlotInterval interval : strategy.allocate(window, duration)) {
+                TimeSlotDto slot = toTimeSlot(
+                        date, interval.startTime(), interval.endTime(), zoneId, now, bookedSlots);
+                slotMap.putIfAbsent(interval.startTime(), slot);
             }
         }
 
