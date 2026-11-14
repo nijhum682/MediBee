@@ -1,5 +1,6 @@
 package com.medibee.appointmentqueueservice.config;
 
+import com.medibee.appointmentqueueservice.security.SecurityProperties;
 import java.net.http.HttpClient;
 import java.time.Clock;
 import java.time.Duration;
@@ -14,7 +15,7 @@ import org.springframework.web.client.RestClient;
  * Shared infrastructure beans for appointment availability calculation.
  */
 @Configuration
-@EnableConfigurationProperties(AppointmentProperties.class)
+@EnableConfigurationProperties({AppointmentProperties.class, SecurityProperties.class})
 public class AppointmentConfiguration {
 
     @Bean
