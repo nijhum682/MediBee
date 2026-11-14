@@ -10,5 +10,14 @@ public record ScheduleWindow(
         DayOfWeek dayOfWeek,
         LocalTime startTime,
         LocalTime endTime,
-        Integer slotDurationMinutes) {
+        Integer slotDurationMinutes,
+        Integer bufferMinutes) {
+
+    public ScheduleWindow(
+            DayOfWeek dayOfWeek,
+            LocalTime startTime,
+            LocalTime endTime,
+            Integer slotDurationMinutes) {
+        this(dayOfWeek, startTime, endTime, slotDurationMinutes, 0);
+    }
 }
