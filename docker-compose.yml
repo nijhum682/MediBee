@@ -38,6 +38,8 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/appointment_db
       DB_USER: ${POSTGRES_USER}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
+      IDENTITY_URL: http://identity-staff-service:8081
+      JWT_SECRET: ${JWT_SECRET:-medibee-local-dev-jwt-secret-change-in-production-32bytes}
     depends_on:
       postgres:
         condition: service_healthy
