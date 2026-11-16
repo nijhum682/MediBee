@@ -56,6 +56,12 @@ public class AppointmentEntity {
     @Column(name = "cancellation_reason", length = 250)
     private String cancellationReason;
 
+    @Column(name = "checked_in_at")
+    private Instant checkedInAt;
+
+    @Column(name = "checked_in_by")
+    private UUID checkedInBy;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -95,6 +101,13 @@ public class AppointmentEntity {
         this.status = AppointmentStatus.CANCELLED;
         this.cancellationReason = cancellationReason;
         this.cancelledAt = now;
+        this.updatedAt = now;
+    }
+
+    public void markCheckedIn(UUID checkedInBy, Instant now) {
+        this.status = AppointmentStatus.CHECKED_IN;
+        this.checkedInBy = checkedInBy;
+        this.checkedInAt = now;
         this.updatedAt = now;
     }
 
@@ -144,6 +157,14 @@ public class AppointmentEntity {
 
     public String getCancellationReason() {
         return cancellationReason;
+    }
+
+    public Instant getCheckedInAt() {
+        return checkedInAt;
+    }
+
+    public UUID getCheckedInBy() {
+        return checkedInBy;
     }
 
     public Instant getCreatedAt() {

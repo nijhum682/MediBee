@@ -20,6 +20,11 @@ public interface AppointmentRepository extends JpaRepository<AppointmentEntity, 
 
     List<AppointmentEntity> findByPatientIdOrderByAppointmentDateDescSlotStartDesc(UUID patientId);
 
+    List<AppointmentEntity> findByAppointmentDateOrderBySlotStartAsc(LocalDate appointmentDate);
+
+    List<AppointmentEntity> findByDoctorIdAndAppointmentDateOrderBySlotStartAsc(
+            UUID doctorId, LocalDate appointmentDate);
+
     boolean existsByPatientIdAndAppointmentDateAndSlotStartAndStatusNot(
             UUID patientId,
             LocalDate appointmentDate,

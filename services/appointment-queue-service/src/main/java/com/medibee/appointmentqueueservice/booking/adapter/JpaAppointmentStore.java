@@ -10,6 +10,7 @@ import com.medibee.appointmentqueueservice.domain.AppointmentEntity;
 import com.medibee.appointmentqueueservice.domain.AppointmentStatus;
 import com.medibee.appointmentqueueservice.repository.AppointmentRepository;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -98,6 +99,46 @@ public class JpaAppointmentStore implements AppointmentStore {
         return toRecord(saved, doctorInfo.name(), doctorInfo.department());
     }
 
+    @Override
+    @Transactional
+    public AppointmentRecord saveCheckIn(UUID appointmentId, UUID checkedInBy, Instant checkedInAt) {
+        AppointmentEntity entity = appointmentRepository.findById(appointmentId)
+                .orElseThrow(() -> new AppointmentNotFoundException("Appointment not found: " + appointmentId));
+        if (entity.getStatus() == AppointmentStatus.CHECKED_IN) {
+            throw new SlotConflictException("Appointment is already checked in");
+        }
+        if (entity.getStatus() != AppointmentStatus.BOOKED) {
+            throw new SlotConflictException(
+                    "Cannot check in appointment with status " + entity.getStatus());
+        }
+        entity.markCheckedIn(checkedInBy, checkedInAt);
+        AppointmentEntity saved = appointmentRepository.saveAndFlush(entity);
+        DoctorInfo doctorInfo = resolveDoctorInfo(saved.getDoctorId());
+        return toRecord(saved, doctorInfo.name(), doctorInfo.department());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AppointmentRecord> findForCheckIn(LocalDate date, UUID doctorId, String query) {
+        List<AppointmentEntity> rows = doctorId != null
+                ? appointmentRepository.findByDoctorIdAndAppointmentDateOrderBySlotStartAsc(doctorId, date)
+                : appointmentRepository.findByAppointmentDateOrderBySlotStartAsc(date);
+        String normalizedQuery = query == null ? "" : query.trim().toLowerCase();
+        return rows.stream()
+                .filter(entity -> normalizedQuery.isEmpty() || matchesQuery(entity, normalizedQuery))
+                .map(entity -> {
+                    DoctorInfo doctorInfo = resolveDoctorInfo(entity.getDoctorId());
+                    return toRecord(entity, doctorInfo.name(), doctorInfo.department());
+                })
+                .toList();
+    }
+
+    private boolean matchesQuery(AppointmentEntity entity, String normalizedQuery) {
+        return entity.getBookingReference().toLowerCase().contains(normalizedQuery)
+                || entity.getId().toString().toLowerCase().contains(normalizedQuery)
+                || entity.getPatientId().toString().toLowerCase().contains(normalizedQuery);
+    }
+
     private DoctorInfo resolveDoctorInfo(UUID doctorId) {
         try {
             Optional<DoctorScheduleSnapshot> snapshot = scheduleClient.fetchDoctorSchedule(doctorId);
@@ -125,7 +166,9 @@ public class JpaAppointmentStore implements AppointmentStore {
                 entity.getReason(),
                 entity.getCancellationReason(),
                 entity.getCreatedAt(),
-                entity.getCancelledAt());
+                entity.getCancelledAt(),
+                entity.getCheckedInAt(),
+                entity.getCheckedInBy());
     }
 
     private record DoctorInfo(String name, String department) {
