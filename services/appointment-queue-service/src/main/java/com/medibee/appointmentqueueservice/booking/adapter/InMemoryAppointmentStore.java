@@ -161,6 +161,43 @@ public class InMemoryAppointmentStore implements AppointmentStore, BookedSlotRea
     }
 
     @Override
+    public AppointmentRecord saveCheckIn(UUID appointmentId, UUID checkedInBy, Instant checkedInAt) {
+        synchronized (bookingLock) {
+            AppointmentRecord existing = appointmentsById.get(appointmentId);
+            if (existing == null) {
+                throw new AppointmentNotFoundException("Appointment not found: " + appointmentId);
+            }
+            if (existing.status() == AppointmentStatus.CHECKED_IN) {
+                throw new SlotConflictException("Appointment is already checked in");
+            }
+            if (existing.status() != AppointmentStatus.BOOKED) {
+                throw new SlotConflictException(
+                        "Cannot check in appointment with status " + existing.status());
+            }
+            AppointmentRecord updated = existing.checkIn(checkedInBy, checkedInAt);
+            appointmentsById.put(appointmentId, updated);
+            return updated;
+        }
+    }
+
+    @Override
+    public List<AppointmentRecord> findForCheckIn(LocalDate date, UUID doctorId, String query) {
+        String normalizedQuery = query == null ? "" : query.trim().toLowerCase();
+        return appointmentsById.values().stream()
+                .filter(record -> record.appointmentDate().equals(date))
+                .filter(record -> doctorId == null || record.doctorId().equals(doctorId))
+                .filter(record -> normalizedQuery.isEmpty() || matchesQuery(record, normalizedQuery))
+                .sorted(Comparator.comparing(AppointmentRecord::slotStart))
+                .toList();
+    }
+
+    private boolean matchesQuery(AppointmentRecord record, String normalizedQuery) {
+        return record.bookingReference().toLowerCase().contains(normalizedQuery)
+                || record.id().toString().toLowerCase().contains(normalizedQuery)
+                || record.patientId().toString().toLowerCase().contains(normalizedQuery);
+    }
+
+    @Override
     public List<BookedSlot> findBookedSlots(UUID doctorId, LocalDate date) {
         return appointmentsById.values().stream()
                 .filter(record -> record.doctorId().equals(doctorId)

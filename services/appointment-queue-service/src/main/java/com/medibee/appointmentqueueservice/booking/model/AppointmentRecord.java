@@ -24,7 +24,30 @@ public record AppointmentRecord(
         String reason,
         String cancellationReason,
         Instant createdAt,
-        Instant cancelledAt) {
+        Instant cancelledAt,
+        Instant checkedInAt,
+        UUID checkedInBy) {
+
+    public AppointmentRecord(
+            UUID id,
+            String bookingReference,
+            UUID doctorId,
+            String doctorName,
+            String department,
+            UUID patientId,
+            LocalDate appointmentDate,
+            LocalTime slotStart,
+            LocalTime slotEnd,
+            String timeZone,
+            AppointmentStatus status,
+            String reason,
+            String cancellationReason,
+            Instant createdAt,
+            Instant cancelledAt) {
+        this(id, bookingReference, doctorId, doctorName, department, patientId,
+                appointmentDate, slotStart, slotEnd, timeZone, status, reason,
+                cancellationReason, createdAt, cancelledAt, null, null);
+    }
 
     public AppointmentRecord cancel(String reasonText, Instant now) {
         return new AppointmentRecord(
@@ -42,6 +65,29 @@ public record AppointmentRecord(
                 reason,
                 reasonText,
                 createdAt,
-                now);
+                now,
+                checkedInAt,
+                checkedInBy);
+    }
+
+    public AppointmentRecord checkIn(UUID staffId, Instant now) {
+        return new AppointmentRecord(
+                id,
+                bookingReference,
+                doctorId,
+                doctorName,
+                department,
+                patientId,
+                appointmentDate,
+                slotStart,
+                slotEnd,
+                timeZone,
+                AppointmentStatus.CHECKED_IN,
+                reason,
+                cancellationReason,
+                createdAt,
+                cancelledAt,
+                now,
+                staffId);
     }
 }
