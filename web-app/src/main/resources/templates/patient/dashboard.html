@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Patient Dashboard')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main>
+    <div class="page-heading patient-header">
+        <div>
+            <span class="eyebrow">PATIENT PORTAL</span>
+            <h1 th:text="${profile != null} ? 'Welcome, ' + ${profile['fullName']} : 'Patient Dashboard'">Patient Dashboard</h1>
+            <p>Your health summary, upcoming visits, and prescriptions in one place.</p>
+        </div>
+        <div class="patient-actions">
+            <a class="outline" href="/patient/profile" th:if="${!profileComplete}">Complete Profile</a>
+            <a class="button" href="/doctors">Find a Doctor</a>
+        </div>
+    </div>
+
+    <div class="alert-success" th:if="${saved}">
+        Profile updated successfully.
+    </div>
+
+    <div class="notice" th:if="${!serviceUnavailable && !profileComplete}">
+        Some medical details (date of birth, blood group, phone, or emergency contact) are missing.
+        <a href="/patient/profile"><strong>Complete your profile</strong></a> so doctors have full context.
+    </div>
+
+    <div class="alert-error" th:if="${serviceUnavailable}">
+        Medical records are temporarily unavailable. Please try again shortly.
+    </div>
+
+    <section class="health-strip" th:if="${profile != null}">
+        <div class="health-stat">
+            <span>BLOOD GROUP</span>
+            <strong th:text="${profile['bloodGroup'] ?: 'Not set'}">Not set</strong>
+        </div>
+        <div class="health-stat">
+            <span>ALLERGIES</span>
+            <strong th:text="${profile['allergies'] ?: 'None recorded'}">None recorded</strong>
+        </div>
+        <div class="health-stat">
+            <span>CHRONIC CONDITIONS</span>
+            <strong th:text="${profile['chronicConditions'] ?: 'None recorded'}">None recorded</strong>
+        </div>
+        <div class="health-stat">
+            <span>EMERGENCY CONTACT</span>
+            <strong th:text="${profile['emergencyContactName'] ?: 'Not set'}">Not set</strong>
+        </div>
+    </section>
+
+    <section class="patient-grid">
+        <article class="panel">
+            <h2>Upcoming Appointments</h2>
+            <div class="clean-empty">
+                <p class="muted">You have no upcoming appointments. Browse approved hospital doctors to book your next visit.</p>
+                <a class="outline" href="/doctors">Browse Doctors</a>
+            </div>
+        </article>
+
+        <article class="panel">
+            <h2>Care History</h2>
+            <div class="history-block">
+                <h3>Consultations</h3>
+                <p class="muted" th:if="${#lists.isEmpty(visits)}">No consultations yet. Visit notes will appear here after your appointment.</p>
+            </div>
+            <div class="history-block">
+                <h3>E-Prescriptions</h3>
+                <p class="muted" th:if="${#lists.isEmpty(prescriptions)}">No prescriptions yet. Issued prescriptions and PDF downloads will appear here.</p>
+            </div>
+        </article>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
