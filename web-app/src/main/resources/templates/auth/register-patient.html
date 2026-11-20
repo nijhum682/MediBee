@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Patient Registration')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+    <section class="auth auth-register">
+        <aside class="auth-aside">
+            <div class="eyebrow">PATIENT ACCOUNT</div>
+            <h1>Care that starts with you.</h1>
+            <p>Create your MediBee patient account to book appointments, track your queue status and review your medical records.</p>
+            <ul class="auth-highlights">
+                <li>
+                    <span class="highlight-icon" aria-hidden="true">♡</span>
+                    <div>
+                        <strong>Book doctors online</strong>
+                        <small>Browse specialists and pick a time slot that fits your day.</small>
+                    </div>
+                </li>
+                <li>
+                    <span class="highlight-icon" aria-hidden="true">◷</span>
+                    <div>
+                        <strong>Live queue updates</strong>
+                        <small>Follow your check-in and consultation turn in real time.</small>
+                    </div>
+                </li>
+                <li>
+                    <span class="highlight-icon" aria-hidden="true">✚</span>
+                    <div>
+                        <strong>Records &amp; prescriptions</strong>
+                        <small>Keep visit notes, vitals and prescriptions in one place.</small>
+                    </div>
+                </li>
+            </ul>
+            <p class="muted auth-signin-note">Already have an account? <a href="/login">Sign in here →</a></p>
+        </aside>
+
+        <article class="panel" th:if="${registeredAccount != null}">
+            <div class="eyebrow">ACCOUNT CREATED</div>
+            <h2>Welcome to MediBee, <span th:text="${registeredAccount['fullName']}">Patient</span>.</h2>
+            <div class="alert-success">
+                Your patient account has been created for <strong th:text="${registeredAccount['email']}">patient@example.com</strong>.
+            </div>
+            <p class="muted">Role: <strong th:text="${registeredAccount['role']}">PATIENT</strong> · Status: <strong th:text="${registeredAccount['status']}">ACTIVE</strong></p>
+            <div class="form-actions">
+                <a class="button" href="/login">Proceed to Login</a>
+            </div>
+        </article>
+
+        <article class="panel" th:if="${registeredAccount == null}">
+            <h2>Create patient account</h2>
+            <p>Fill in your details below. Passwords must be at least 8 characters.</p>
+
+            <div class="alert-error" th:if="${errorMessage != null}" th:text="${errorMessage}"></div>
+
+            <form th:action="@{/register/patient}" th:object="${form}" method="post" novalidate>
+                <label>
+                    Full name
+                    <input type="text" th:field="*{fullName}" placeholder="Nadia Rahman" autocomplete="name" required>
+                    <span class="field-error" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></span>
+                </label>
+
+                <label>
+                    Email address
+                    <input type="email" th:field="*{email}" placeholder="you@example.com" autocomplete="email" required>
+                    <span class="field-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></span>
+                </label>
+
+                <label>
+                    Phone number
+                    <input type="tel" th:field="*{phone}" placeholder="+880 1711-000111" autocomplete="tel" required>
+                    <span class="field-error" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></span>
+                </label>
+
+                <div class="form-row">
+                    <label>
+                        Password
+                        <input type="password" name="password" id="password" placeholder="At least 8 characters" autocomplete="new-password" required>
+                        <span class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></span>
+                    </label>
+
+                    <label>
+                        Confirm password
+                        <input type="password" name="confirmPassword" id="confirmPassword" placeholder="Re-enter password" autocomplete="new-password" required>
+                        <span class="field-error" th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}"></span>
+                    </label>
+                </div>
+
+                <button type="submit" class="button submit-full">Create patient account</button>
+            </form>
+
+            <p class="muted auth-switch-note">Want a different role? <a href="/register">Back to account types →</a></p>
+        </article>
+    </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
