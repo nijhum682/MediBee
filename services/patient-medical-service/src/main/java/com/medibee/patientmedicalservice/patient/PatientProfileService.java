@@ -1,5 +1,7 @@
 package com.medibee.patientmedicalservice.patient;
 
+import com.medibee.patientmedicalservice.consultation.ConsultationRepository;
+import com.medibee.patientmedicalservice.consultation.ConsultationResponse;
 import com.medibee.patientmedicalservice.identity.IdentityVerificationClient;
 import com.medibee.patientmedicalservice.patient.MedicalExceptions.BadRequestException;
 import com.medibee.patientmedicalservice.patient.MedicalExceptions.ForbiddenException;
@@ -18,12 +20,15 @@ public class PatientProfileService {
 
     private final PatientProfileRepository repository;
     private final IdentityVerificationClient identityVerificationClient;
+    private final ConsultationRepository consultationRepository;
 
     public PatientProfileService(
             PatientProfileRepository repository,
-            IdentityVerificationClient identityVerificationClient) {
+            IdentityVerificationClient identityVerificationClient,
+            ConsultationRepository consultationRepository) {
         this.repository = repository;
         this.identityVerificationClient = identityVerificationClient;
+        this.consultationRepository = consultationRepository;
     }
 
     public PatientProfileResponse getOwnProfile(AuthenticatedUser actor) {
@@ -84,7 +89,11 @@ public class PatientProfileService {
         PatientProfileResponse profile = findOrInitializeOwnProfile(actor.userId())
                 .map(PatientProfileResponse::from)
                 .orElse(null);
-        return new PatientHistoryResponse(actor.userId(), profile, List.of(), List.of());
+        List<Object> visits = consultationRepository.findByPatientIdentityId(actor.userId()).stream()
+                .map(ConsultationResponse::from)
+                .map(Object.class::cast)
+                .toList();
+        return new PatientHistoryResponse(actor.userId(), profile, visits, List.of());
     }
 
     private java.util.Optional<PatientProfile> findOrInitializeOwnProfile(UUID identityUserId) {
