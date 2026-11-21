@@ -63,6 +63,12 @@
             <div class="history-block">
                 <h3>Consultations</h3>
                 <p class="muted" th:if="${#lists.isEmpty(visits)}">No consultations yet. Visit notes will appear here after your appointment.</p>
+                <div th:each="visit : ${visits}" style="padding:10px 0;border-top:1px solid var(--line);">
+                    <strong th:text="${visit['chiefComplaint']}">Visit</strong>
+                    <span class="badge" th:text="${visit['visitStatus']}">COMPLETED</span>
+                    <p th:text="${visit['clinicalNotes']}" style="margin:4px 0;"></p>
+                    <small class="muted" th:if="${visit['followUpInstructions'] != null}" th:text="'Follow-up: ' + ${visit['followUpInstructions']}"></small>
+                </div>
             </div>
             <div class="history-block">
                 <h3>E-Prescriptions</h3>
