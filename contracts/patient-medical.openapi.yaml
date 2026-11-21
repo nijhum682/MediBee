@@ -16,6 +16,56 @@ paths:
           description: Authentication required
         '403':
           description: Non-patient role forbidden
+  /api/v1/medical/appointments/{appointmentId}/consultation:
+    put:
+      summary: Create or update consultation record for an appointment (treating doctor only)
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Consultation record saved
+        '400':
+          description: Validation error or cancelled appointment
+        '403':
+          description: Non-doctor or non-treating doctor forbidden
+        '404':
+          description: Appointment not found
+    get:
+      summary: Get consultation record for an appointment (treating doctor or own patient)
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Consultation record returned
+        '403':
+          description: Unauthorized clinical access
+        '404':
+          description: Consultation not found
+  /api/v1/medical/patients/{patientIdentityId}/consultations:
+    get:
+      summary: List consultation records for a patient (enforces patient isolation)
+      parameters:
+        - in: path
+          name: patientIdentityId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Consultation records returned
+        '403':
+          description: Access denied
   /api/v1/medical/assistant/prompts:
     get:
       summary: Get hospital assistant disclaimer and suggested FAQ prompts
@@ -43,6 +93,56 @@ paths:
           description: Authentication required
         '403':
           description: Non-patient role forbidden
+  /api/v1/medical/appointments/{appointmentId}/consultation:
+    put:
+      summary: Create or update consultation record for an appointment (treating doctor only)
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Consultation record saved
+        '400':
+          description: Validation error or cancelled appointment
+        '403':
+          description: Non-doctor or non-treating doctor forbidden
+        '404':
+          description: Appointment not found
+    get:
+      summary: Get consultation record for an appointment (treating doctor or own patient)
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Consultation record returned
+        '403':
+          description: Unauthorized clinical access
+        '404':
+          description: Consultation not found
+  /api/v1/medical/patients/{patientIdentityId}/consultations:
+    get:
+      summary: List consultation records for a patient (enforces patient isolation)
+      parameters:
+        - in: path
+          name: patientIdentityId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Consultation records returned
+        '403':
+          description: Access denied
   /api/v1/medical/assistant/prompts:
     get:
       summary: Get hospital assistant disclaimer and suggested FAQ prompts
@@ -86,6 +186,56 @@ paths:
           description: Authentication required
         '403':
           description: Non-patient role forbidden
+  /api/v1/medical/appointments/{appointmentId}/consultation:
+    put:
+      summary: Create or update consultation record for an appointment (treating doctor only)
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Consultation record saved
+        '400':
+          description: Validation error or cancelled appointment
+        '403':
+          description: Non-doctor or non-treating doctor forbidden
+        '404':
+          description: Appointment not found
+    get:
+      summary: Get consultation record for an appointment (treating doctor or own patient)
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Consultation record returned
+        '403':
+          description: Unauthorized clinical access
+        '404':
+          description: Consultation not found
+  /api/v1/medical/patients/{patientIdentityId}/consultations:
+    get:
+      summary: List consultation records for a patient (enforces patient isolation)
+      parameters:
+        - in: path
+          name: patientIdentityId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Consultation records returned
+        '403':
+          description: Access denied
   /api/v1/medical/assistant/prompts:
     get:
       summary: Get hospital assistant disclaimer and suggested FAQ prompts
