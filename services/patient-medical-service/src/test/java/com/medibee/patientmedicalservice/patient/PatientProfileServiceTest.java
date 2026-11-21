@@ -9,6 +9,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.medibee.patientmedicalservice.consultation.ConsultationRepository;
 import com.medibee.patientmedicalservice.identity.IdentityVerificationClient;
 import com.medibee.patientmedicalservice.patient.MedicalExceptions.BadRequestException;
 import com.medibee.patientmedicalservice.patient.MedicalExceptions.ForbiddenException;
@@ -33,11 +34,14 @@ class PatientProfileServiceTest {
     @Mock
     private IdentityVerificationClient identityVerificationClient;
 
+    @Mock
+    private ConsultationRepository consultationRepository;
+
     private PatientProfileService service;
 
     @BeforeEach
     void setUp() {
-        service = new PatientProfileService(repository, identityVerificationClient);
+        service = new PatientProfileService(repository, identityVerificationClient, consultationRepository);
     }
 
     @Test
