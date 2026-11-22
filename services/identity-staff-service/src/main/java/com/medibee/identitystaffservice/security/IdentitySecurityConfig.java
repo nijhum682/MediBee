@@ -43,7 +43,14 @@ public class IdentitySecurityConfig {
                                 writeError(response, objectMapper, HttpServletResponse.SC_FORBIDDEN,
                                         "FORBIDDEN", "You do not have permission to access this resource.")))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/actuator/health", "/api/v1/identity/status", "/api/v1/identity/auth/login")
+                        .requestMatchers(
+                                "/actuator/health",
+                                "/api/v1/identity/status",
+                                "/api/v1/identity/auth/login",
+                                "/api/v1/identity/staff/doctors/register",
+                                "/api/v1/identity/staff/assistants/register",
+                                "/api/v1/identity/staff/auth/verify",
+                                "/api/v1/identity/staff/accounts/*/workspace")
                         .permitAll()
                         .requestMatchers("/api/v1/identity/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/identity/staff/me/**").hasAnyRole("DOCTOR", "ASSISTANT")

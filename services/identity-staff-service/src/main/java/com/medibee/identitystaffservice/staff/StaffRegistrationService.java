@@ -1,5 +1,9 @@
 package com.medibee.identitystaffservice.staff;
 
+import com.medibee.identitystaffservice.auth.AuthAccount;
+import com.medibee.identitystaffservice.auth.AuthAccountStore;
+import com.medibee.identitystaffservice.auth.AuthRole;
+import com.medibee.identitystaffservice.auth.AuthStatus;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
@@ -12,16 +16,19 @@ import org.springframework.web.multipart.MultipartFile;
 public class StaffRegistrationService {
 
     private final StaffAccountStore accountStore;
+    private final AuthAccountStore authAccountStore;
     private final StaffDocumentStore documentStore;
     private final DocumentStorageService documentStorageService;
     private final PasswordEncoder passwordEncoder;
 
     public StaffRegistrationService(
             StaffAccountStore accountStore,
+            AuthAccountStore authAccountStore,
             StaffDocumentStore documentStore,
             DocumentStorageService documentStorageService,
             PasswordEncoder passwordEncoder) {
         this.accountStore = accountStore;
+        this.authAccountStore = authAccountStore;
         this.documentStore = documentStore;
         this.documentStorageService = documentStorageService;
         this.passwordEncoder = passwordEncoder;
@@ -35,7 +42,8 @@ public class StaffRegistrationService {
         String normalizedEmail = normalizeEmail(request.email());
         String normalizedBmdc = normalizeBmdc(request.bmdcNumber());
 
-        if (accountStore.existsByEmailIgnoreCase(normalizedEmail)) {
+        if (accountStore.existsByEmailIgnoreCase(normalizedEmail)
+                || authAccountStore.findByEmailIgnoreCase(normalizedEmail).isPresent()) {
             throw new DuplicateResourceException("An account with this email is already registered.");
         }
         if (accountStore.existsByBmdcNumberIgnoreCase(normalizedBmdc)) {
@@ -44,22 +52,34 @@ public class StaffRegistrationService {
 
         UUID staffId = UUID.randomUUID();
         List<StaffDocument> storedDocs = documentStorageService.storeAll(staffId, documents);
+        Instant now = Instant.now();
+        String passwordHash = passwordEncoder.encode(request.password());
 
         StaffAccount account = new StaffAccount(
                 staffId,
                 request.fullName().trim(),
                 normalizedEmail,
                 request.phone().trim(),
-                passwordEncoder.encode(request.password()),
+                passwordHash,
                 StaffRole.DOCTOR,
                 AccountStatus.PENDING,
                 normalizedBmdc,
                 trimToNull(request.specialization()),
                 null,
-                Instant.now()
+                now
         );
 
         accountStore.save(account);
+        authAccountStore.save(new AuthAccount(
+                staffId,
+                account.getFullName(),
+                account.getEmail(),
+                account.getPhone(),
+                passwordHash,
+                AuthRole.DOCTOR,
+                AuthStatus.PENDING,
+                now
+        ));
         documentStore.saveAll(storedDocs);
         return StaffAccountResponse.from(account, storedDocs);
     }
@@ -70,28 +90,41 @@ public class StaffRegistrationService {
     public StaffAccountResponse registerAssistant(AssistantRegistrationRequest request, List<MultipartFile> documents) {
         String normalizedEmail = normalizeEmail(request.email());
 
-        if (accountStore.existsByEmailIgnoreCase(normalizedEmail)) {
+        if (accountStore.existsByEmailIgnoreCase(normalizedEmail)
+                || authAccountStore.findByEmailIgnoreCase(normalizedEmail).isPresent()) {
             throw new DuplicateResourceException("An account with this email is already registered.");
         }
 
         UUID staffId = UUID.randomUUID();
         List<StaffDocument> storedDocs = documentStorageService.storeAll(staffId, documents);
+        Instant now = Instant.now();
+        String passwordHash = passwordEncoder.encode(request.password());
 
         StaffAccount account = new StaffAccount(
                 staffId,
                 request.fullName().trim(),
                 normalizedEmail,
                 request.phone().trim(),
-                passwordEncoder.encode(request.password()),
+                passwordHash,
                 StaffRole.ASSISTANT,
                 AccountStatus.PENDING,
                 null,
                 null,
                 trimToNull(request.department()),
-                Instant.now()
+                now
         );
 
         accountStore.save(account);
+        authAccountStore.save(new AuthAccount(
+                staffId,
+                account.getFullName(),
+                account.getEmail(),
+                account.getPhone(),
+                passwordHash,
+                AuthRole.ASSISTANT,
+                AuthStatus.PENDING,
+                now
+        ));
         documentStore.saveAll(storedDocs);
         return StaffAccountResponse.from(account, storedDocs);
     }
