@@ -90,4 +90,25 @@ public record AppointmentRecord(
                 now,
                 staffId);
     }
+
+    public AppointmentRecord withStatus(AppointmentStatus newStatus) {
+        return new AppointmentRecord(
+                id,
+                bookingReference,
+                doctorId,
+                doctorName,
+                department,
+                patientId,
+                appointmentDate,
+                slotStart,
+                slotEnd,
+                timeZone,
+                newStatus,
+                reason,
+                cancellationReason,
+                createdAt,
+                cancelledAt,
+                checkedInAt,
+                checkedInBy);
+    }
 }

@@ -7,6 +7,7 @@ import com.medibee.appointmentqueueservice.booking.service.AppointmentNotFoundEx
 import com.medibee.appointmentqueueservice.booking.service.ForbiddenBookingException;
 import com.medibee.appointmentqueueservice.booking.service.SlotConflictException;
 import com.medibee.appointmentqueueservice.booking.service.UnauthorizedBookingException;
+import com.medibee.appointmentqueueservice.queue.service.QueueNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
 import org.springframework.http.HttpStatus;
@@ -59,7 +60,7 @@ public class AvailabilityExceptionHandler {
         return build(HttpStatus.FORBIDDEN, ex.getMessage(), request);
     }
 
-    @ExceptionHandler({DoctorNotFoundException.class, AppointmentNotFoundException.class})
+    @ExceptionHandler({DoctorNotFoundException.class, AppointmentNotFoundException.class, QueueNotFoundException.class})
     public ResponseEntity<ApiError> handleNotFound(
             RuntimeException ex, HttpServletRequest request) {
         return build(HttpStatus.NOT_FOUND, ex.getMessage(), request);

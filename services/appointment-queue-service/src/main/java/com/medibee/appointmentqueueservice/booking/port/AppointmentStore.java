@@ -1,6 +1,7 @@
 package com.medibee.appointmentqueueservice.booking.port;
 
 import com.medibee.appointmentqueueservice.booking.model.AppointmentRecord;
+import com.medibee.appointmentqueueservice.domain.AppointmentStatus;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -8,7 +9,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Persistence port for creating, reading, checking in, and cancelling appointments in appointment_db.
+ * Persistence port for creating, reading, checking in, queuing, and cancelling appointments.
  */
 public interface AppointmentStore {
 
@@ -21,6 +22,12 @@ public interface AppointmentStore {
     AppointmentRecord saveCancellation(UUID appointmentId, String cancellationReason, Instant cancelledAt);
 
     AppointmentRecord saveCheckIn(UUID appointmentId, UUID checkedInBy, Instant checkedInAt);
+
+    AppointmentRecord transitionQueueStatus(
+            UUID appointmentId,
+            AppointmentStatus expectedStatus,
+            AppointmentStatus newStatus,
+            Instant updatedAt);
 
     List<AppointmentRecord> findForCheckIn(LocalDate date, UUID doctorId, String query);
 }
