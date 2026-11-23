@@ -3,6 +3,8 @@ package com.medibee.patientmedicalservice.patient;
 import com.medibee.patientmedicalservice.consultation.ConsultationRepository;
 import com.medibee.patientmedicalservice.consultation.ConsultationResponse;
 import com.medibee.patientmedicalservice.identity.IdentityVerificationClient;
+import com.medibee.patientmedicalservice.prescription.PrescriptionRepository;
+import com.medibee.patientmedicalservice.prescription.PrescriptionResponse;
 import com.medibee.patientmedicalservice.patient.MedicalExceptions.BadRequestException;
 import com.medibee.patientmedicalservice.patient.MedicalExceptions.ForbiddenException;
 import com.medibee.patientmedicalservice.patient.MedicalExceptions.NotFoundException;
@@ -21,14 +23,17 @@ public class PatientProfileService {
     private final PatientProfileRepository repository;
     private final IdentityVerificationClient identityVerificationClient;
     private final ConsultationRepository consultationRepository;
+    private final PrescriptionRepository prescriptionRepository;
 
     public PatientProfileService(
             PatientProfileRepository repository,
             IdentityVerificationClient identityVerificationClient,
-            ConsultationRepository consultationRepository) {
+            ConsultationRepository consultationRepository,
+            PrescriptionRepository prescriptionRepository) {
         this.repository = repository;
         this.identityVerificationClient = identityVerificationClient;
         this.consultationRepository = consultationRepository;
+        this.prescriptionRepository = prescriptionRepository;
     }
 
     public PatientProfileResponse getOwnProfile(AuthenticatedUser actor) {
@@ -93,7 +98,11 @@ public class PatientProfileService {
                 .map(ConsultationResponse::from)
                 .map(Object.class::cast)
                 .toList();
-        return new PatientHistoryResponse(actor.userId(), profile, visits, List.of());
+        List<Object> prescriptions = prescriptionRepository.findByPatientIdentityId(actor.userId()).stream()
+                .map(PrescriptionResponse::from)
+                .map(Object.class::cast)
+                .toList();
+        return new PatientHistoryResponse(actor.userId(), profile, visits, prescriptions);
     }
 
     private java.util.Optional<PatientProfile> findOrInitializeOwnProfile(UUID identityUserId) {

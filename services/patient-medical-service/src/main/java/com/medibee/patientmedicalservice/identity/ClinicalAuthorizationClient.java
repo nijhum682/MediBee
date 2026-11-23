@@ -12,10 +12,20 @@ public interface ClinicalAuthorizationClient {
 
     boolean isAssistantAssignedToDoctor(UUID assistantIdentityId, UUID doctorIdentityId);
 
+    Optional<DoctorProfileSummary> fetchDoctorProfile(UUID doctorIdentityId);
+
     record AppointmentSummary(
             UUID appointmentId,
             UUID patientIdentityId,
             UUID doctorIdentityId,
             String status) {
+    }
+
+    record DoctorProfileSummary(
+            UUID doctorIdentityId,
+            String fullName,
+            String qualifications,
+            String department,
+            String bmdcNumber) {
     }
 }

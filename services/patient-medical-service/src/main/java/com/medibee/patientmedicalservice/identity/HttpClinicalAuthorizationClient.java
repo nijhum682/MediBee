@@ -80,4 +80,32 @@ public class HttpClinicalAuthorizationClient implements ClinicalAuthorizationCli
             return false;
         }
     }
+
+    @Override
+    public Optional<DoctorProfileSummary> fetchDoctorProfile(UUID doctorIdentityId) {
+        if (doctorIdentityId == null || !verifyRemote) {
+            return Optional.empty();
+        }
+        try {
+            Map<?, ?> response = identityClient.get()
+                    .uri("/api/v1/identity/doctors/{id}", doctorIdentityId)
+                    .retrieve()
+                    .body(Map.class);
+            if (response == null) {
+                return Optional.empty();
+            }
+            return Optional.of(new DoctorProfileSummary(
+                    doctorIdentityId,
+                    str(response.get("fullName")),
+                    str(response.get("qualifications")),
+                    str(response.get("department")),
+                    str(response.get("bmdcNumber"))));
+        } catch (Exception ex) {
+            return Optional.empty();
+        }
+    }
+
+    private String str(Object val) {
+        return val == null || val.toString().isBlank() ? null : val.toString().trim();
+    }
 }
