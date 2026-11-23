@@ -73,6 +73,16 @@
             <div class="history-block">
                 <h3>E-Prescriptions</h3>
                 <p class="muted" th:if="${#lists.isEmpty(prescriptions)}">No prescriptions yet. Issued prescriptions and PDF downloads will appear here.</p>
+                <div th:each="rx : ${prescriptions}" style="padding:10px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+                    <div>
+                        <strong th:text="${rx['diagnosisSummary'] ?: 'Prescription'}">Prescription</strong>
+                        <small class="muted" style="display:block;" th:text="${#lists.size(rx['items'])} + ' medicine(s)'"></small>
+                    </div>
+                    <div class="patient-actions">
+                        <a class="outline" th:href="@{'/patient/prescriptions/' + ${rx['id']}}">View</a>
+                        <a class="button" th:href="@{'/patient/prescriptions/' + ${rx['id']} + '/pdf'}">Download PDF</a>
+                    </div>
+                </div>
             </div>
         </article>
     </section>
