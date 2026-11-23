@@ -176,6 +176,140 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/identity/admin/staff:
+    get:
+      summary: List staff accounts for admin review and status management
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/AccountStatus'
+        - name: role
+          in: query
+          schema:
+            $ref: '#/components/schemas/StaffRole'
+      responses:
+        '200':
+          description: Staff accounts and status counts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminStaffListResponse'
+        '403':
+          description: Admin role required
+    post:
+      summary: Create a staff account directly as an administrator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminCreateStaffRequest'
+      responses:
+        '201':
+          description: Staff account created and audited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminStaffDetailResponse'
+        '400':
+          description: Validation error
+        '403':
+          description: Admin role required
+        '409':
+          description: Duplicate email or BMDC number
+  /api/v1/identity/admin/staff/{id}:
+    get:
+      summary: Get staff account details, uploaded documents, and audit history
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Staff account details and audit trail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminStaffDetailResponse'
+        '403':
+          description: Admin role required
+        '404':
+          description: Staff account not found
+  /api/v1/identity/admin/staff/{id}/approve:
+    post:
+      summary: Approve a staff account (sets status to ACTIVE and records audit log)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Staff account approved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminStaffDetailResponse'
+        '403':
+          description: Admin role required
+  /api/v1/identity/admin/staff/{id}/reject:
+    post:
+      summary: Reject a pending staff account with a required reason
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Staff account rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminStaffDetailResponse'
+        '403':
+          description: Admin role required
+  /api/v1/identity/admin/staff/{id}/status:
+    patch:
+      summary: Update a staff account status (ACTIVE, SUSPENDED, REJECTED)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Staff account status updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminStaffDetailResponse'
+        '403':
+          description: Admin role required
+  /api/v1/identity/admin/audit-logs:
+    get:
+      summary: List auditable staff approval and status change decisions
+      responses:
+        '200':
+          description: Audit log entries ordered newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StaffAuditLogResponse'
+        '403':
+          description: Admin role required
 components:
   schemas:
     StaffRole:
@@ -183,7 +317,7 @@ components:
       enum: [DOCTOR, ASSISTANT]
     AccountStatus:
       type: string
-      enum: [PENDING, ACTIVE, REJECTED]
+      enum: [PENDING, ACTIVE, SUSPENDED, REJECTED]
     StaffDocumentSummary:
       type: object
       required: [id, originalFilename, contentType, sizeBytes, storageKey, uploadedAt]
@@ -272,3 +406,59 @@ components:
           type: object
           additionalProperties:
             type: string
+    AdminStaffListResponse:
+      type: object
+      required: [accounts, counts]
+      properties:
+        accounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffAccountResponse'
+        counts:
+          type: object
+          properties:
+            total: { type: integer }
+            pending: { type: integer }
+            active: { type: integer }
+            suspended: { type: integer }
+            rejected: { type: integer }
+    AdminStaffDetailResponse:
+      type: object
+      required: [account, auditLogs]
+      properties:
+        account:
+          $ref: '#/components/schemas/StaffAccountResponse'
+        auditLogs:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffAuditLogResponse'
+    AdminCreateStaffRequest:
+      type: object
+      required: [fullName, email, phone, password, role]
+      properties:
+        fullName: { type: string }
+        email: { type: string, format: email }
+        phone: { type: string }
+        password: { type: string, format: password }
+        role: { $ref: '#/components/schemas/StaffRole' }
+        bmdcNumber: { type: string }
+        specialization: { type: string }
+        department: { type: string }
+        status: { $ref: '#/components/schemas/AccountStatus' }
+        note: { type: string }
+    StaffAuditLogResponse:
+      type: object
+      required: [id, staffAccountId, staffEmail, staffName, action, newStatus, actorId, actorEmail, actorName, occurredAt]
+      properties:
+        id: { type: string, format: uuid }
+        staffAccountId: { type: string, format: uuid }
+        staffEmail: { type: string }
+        staffName: { type: string }
+        action: { type: string, enum: [CREATED_BY_ADMIN, APPROVED, REJECTED, SUSPENDED, REACTIVATED] }
+        previousStatus: { $ref: '#/components/schemas/AccountStatus', nullable: true }
+        newStatus: { $ref: '#/components/schemas/AccountStatus' }
+        reason: { type: string, nullable: true }
+        actorId: { type: string, format: uuid }
+        actorEmail: { type: string }
+        actorName: { type: string }
+        occurredAt: { type: string, format: date-time }
