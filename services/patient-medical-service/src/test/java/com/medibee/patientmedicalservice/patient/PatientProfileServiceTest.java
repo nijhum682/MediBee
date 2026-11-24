@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import com.medibee.patientmedicalservice.consultation.ConsultationRepository;
 import com.medibee.patientmedicalservice.identity.IdentityVerificationClient;
+import com.medibee.patientmedicalservice.prescription.PrescriptionRepository;
 import com.medibee.patientmedicalservice.patient.MedicalExceptions.BadRequestException;
 import com.medibee.patientmedicalservice.patient.MedicalExceptions.ForbiddenException;
 import com.medibee.patientmedicalservice.patient.MedicalExceptions.NotFoundException;
@@ -37,11 +38,15 @@ class PatientProfileServiceTest {
     @Mock
     private ConsultationRepository consultationRepository;
 
+    @Mock
+    private PrescriptionRepository prescriptionRepository;
+
     private PatientProfileService service;
 
     @BeforeEach
     void setUp() {
-        service = new PatientProfileService(repository, identityVerificationClient, consultationRepository);
+        service = new PatientProfileService(
+                repository, identityVerificationClient, consultationRepository, prescriptionRepository);
     }
 
     @Test

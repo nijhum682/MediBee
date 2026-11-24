@@ -16,6 +16,84 @@ paths:
           description: Authentication required
         '403':
           description: Non-patient role forbidden
+  /api/v1/medical/appointments/{appointmentId}/prescription:
+    put:
+      summary: Issue or update an electronic prescription (treating doctor only)
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Prescription issued
+        '400':
+          description: Validation error or cancelled appointment
+        '403':
+          description: Non-doctor or non-treating doctor forbidden
+    get:
+      summary: Get prescription by appointment ID
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Prescription returned
+        '403':
+          description: Unauthorized access
+        '404':
+          description: Prescription not found
+  /api/v1/medical/prescriptions/{prescriptionId}:
+    get:
+      summary: Get prescription by prescription ID (own patient or treating doctor)
+      parameters:
+        - in: path
+          name: prescriptionId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Prescription returned
+        '403':
+          description: Unauthorized access
+  /api/v1/medical/prescriptions/{prescriptionId}/pdf:
+    get:
+      summary: Download authorized prescription as PDF
+      parameters:
+        - in: path
+          name: prescriptionId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: PDF document stream
+        '403':
+          description: Unauthorized access
+  /api/v1/medical/patients/{patientIdentityId}/prescriptions:
+    get:
+      summary: List prescriptions for a patient (patient isolation enforced)
+      parameters:
+        - in: path
+          name: patientIdentityId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Prescription list returned
+        '403':
+          description: Access denied
   /api/v1/medical/appointments/{appointmentId}/consultation:
     put:
       summary: Create or update consultation record for an appointment (treating doctor only)
@@ -93,6 +171,84 @@ paths:
           description: Authentication required
         '403':
           description: Non-patient role forbidden
+  /api/v1/medical/appointments/{appointmentId}/prescription:
+    put:
+      summary: Issue or update an electronic prescription (treating doctor only)
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Prescription issued
+        '400':
+          description: Validation error or cancelled appointment
+        '403':
+          description: Non-doctor or non-treating doctor forbidden
+    get:
+      summary: Get prescription by appointment ID
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Prescription returned
+        '403':
+          description: Unauthorized access
+        '404':
+          description: Prescription not found
+  /api/v1/medical/prescriptions/{prescriptionId}:
+    get:
+      summary: Get prescription by prescription ID (own patient or treating doctor)
+      parameters:
+        - in: path
+          name: prescriptionId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Prescription returned
+        '403':
+          description: Unauthorized access
+  /api/v1/medical/prescriptions/{prescriptionId}/pdf:
+    get:
+      summary: Download authorized prescription as PDF
+      parameters:
+        - in: path
+          name: prescriptionId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: PDF document stream
+        '403':
+          description: Unauthorized access
+  /api/v1/medical/patients/{patientIdentityId}/prescriptions:
+    get:
+      summary: List prescriptions for a patient (patient isolation enforced)
+      parameters:
+        - in: path
+          name: patientIdentityId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Prescription list returned
+        '403':
+          description: Access denied
   /api/v1/medical/appointments/{appointmentId}/consultation:
     put:
       summary: Create or update consultation record for an appointment (treating doctor only)
@@ -186,6 +342,84 @@ paths:
           description: Authentication required
         '403':
           description: Non-patient role forbidden
+  /api/v1/medical/appointments/{appointmentId}/prescription:
+    put:
+      summary: Issue or update an electronic prescription (treating doctor only)
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Prescription issued
+        '400':
+          description: Validation error or cancelled appointment
+        '403':
+          description: Non-doctor or non-treating doctor forbidden
+    get:
+      summary: Get prescription by appointment ID
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Prescription returned
+        '403':
+          description: Unauthorized access
+        '404':
+          description: Prescription not found
+  /api/v1/medical/prescriptions/{prescriptionId}:
+    get:
+      summary: Get prescription by prescription ID (own patient or treating doctor)
+      parameters:
+        - in: path
+          name: prescriptionId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Prescription returned
+        '403':
+          description: Unauthorized access
+  /api/v1/medical/prescriptions/{prescriptionId}/pdf:
+    get:
+      summary: Download authorized prescription as PDF
+      parameters:
+        - in: path
+          name: prescriptionId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: PDF document stream
+        '403':
+          description: Unauthorized access
+  /api/v1/medical/patients/{patientIdentityId}/prescriptions:
+    get:
+      summary: List prescriptions for a patient (patient isolation enforced)
+      parameters:
+        - in: path
+          name: patientIdentityId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Prescription list returned
+        '403':
+          description: Access denied
   /api/v1/medical/appointments/{appointmentId}/consultation:
     put:
       summary: Create or update consultation record for an appointment (treating doctor only)
