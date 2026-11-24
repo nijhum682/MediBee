@@ -5,7 +5,7 @@ import org.springframework.security.web.SecurityFilterChain;
 @Configuration
 public class SecurityConfig {
  @Bean SecurityFilterChain security(HttpSecurity http) throws Exception {
-  return http.authorizeHttpRequests(a -> a.requestMatchers("/","/about","/login","/register","/doctors","/availability","/appointments/book","/appointments/confirmation/**","/appointments/my","/appointments/*/cancel","/appointments/check-in","/appointments/check-in/**","/css/**","/images/**","/actuator/health","/system").permitAll().anyRequest().denyAll()).formLogin(f -> f.disable()).httpBasic(b -> b.disable()).build();
+  return http.authorizeHttpRequests(a -> a.requestMatchers("/","/about","/login","/register","/doctors","/availability","/appointments/book","/appointments/confirmation/**","/appointments/my","/appointments/*/cancel","/appointments/check-in","/appointments/check-in/**","/appointments/queue","/appointments/queue/**","/css/**","/images/**","/actuator/health","/system").permitAll().anyRequest().denyAll()).formLogin(f -> f.disable()).httpBasic(b -> b.disable()).build();
  }
 }
 
