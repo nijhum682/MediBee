@@ -15,6 +15,10 @@ public record AuthenticatedUser(UUID userId, String role) {
         return "DOCTOR".equalsIgnoreCase(role);
     }
 
+    public boolean isAssistant() {
+        return "ASSISTANT".equalsIgnoreCase(role);
+    }
+
     public boolean isAdmin() {
         return "ADMIN".equalsIgnoreCase(role);
     }
