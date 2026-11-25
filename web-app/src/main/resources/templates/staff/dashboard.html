@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Staff Workspace')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+    <section class="page-heading">
+        <div class="eyebrow">APPROVED STAFF WORKSPACE</div>
+        <h1>Staff Dashboard</h1>
+        <p>Welcome, <strong th:text="${username}">Staff Member</strong>. Your account is active and approved for clinical operations.</p>
+    </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
