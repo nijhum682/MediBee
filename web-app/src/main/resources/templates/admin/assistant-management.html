@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Assistant Management')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="admin-main">
+    <section class="admin-header">
+        <div>
+            <div class="eyebrow">ASSISTANT MANAGEMENT</div>
+            <h1>Assistant Assignment Directory</h1>
+            <p>Review each assistant's approval status, active doctor pairing, and unassign actions.</p>
+        </div>
+        <div class="admin-header-actions">
+            <a class="outline" href="/admin/dashboard">← Dashboard</a>
+            <a class="outline" href="/admin/doctors">Doctor Management</a>
+            <a class="outline" href="/admin/staff">All Staff</a>
+        </div>
+    </section>
+
+    <div class="alert-success" th:if="${successMessage != null}" th:text="${successMessage}"></div>
+    <div class="alert-error" th:if="${errorMessage != null}" th:text="${errorMessage}"></div>
+
+    <section class="assignment-kpi-grid">
+        <div class="kpi-card">
+            <span class="kpi-label">Registered Assistants</span>
+            <strong class="kpi-value" th:text="${#lists.size(overview.assistants())}">0</strong>
+            <small>Total assistant accounts in directory</small>
+        </div>
+        <div class="kpi-card">
+            <span class="kpi-label">Assigned Assistants</span>
+            <strong class="kpi-value" th:text="${#lists.size(overview.assistants().?[activeAssignment() != null])}">0</strong>
+            <small>Currently paired with an active doctor</small>
+        </div>
+        <div class="kpi-card">
+            <span class="kpi-label">Unassigned Doctors</span>
+            <strong class="kpi-value" th:text="${#lists.size(overview.eligibleDoctors())}">0</strong>
+            <small>Approved, active doctors awaiting pairing</small>
+        </div>
+    </section>
+
+    <section class="admin-split">
+        <article class="panel admin-panel">
+            <div class="panel-head">
+                <div>
+                    <h2>Assistants &amp; Doctor Pairings</h2>
+                    <p class="muted">Only one active doctor may be assigned per assistant at any time.</p>
+                </div>
+                <a class="outline btn-sm" href="/admin/doctors">Doctors →</a>
+            </div>
+
+            <div class="empty-state" th:if="${#lists.isEmpty(overview.assistants())}">
+                <strong>No assistants found</strong>
+                <p class="muted">Create or approve an assistant account to manage doctor assignments.</p>
+            </div>
+
+            <div class="staff-queue" th:if="${!#lists.isEmpty(overview.assistants())}">
+                <div class="assignment-card" th:each="item : ${overview.assistants()}">
+                    <div class="assignment-card-head">
+                        <div>
+                            <div class="queue-title">
+                                <a th:href="@{/admin/staff/{id}(id=${item.assistant().id()})}">
+                                    <strong th:text="${item.assistant().fullName()}">Assistant Name</strong>
+                                </a>
+                                <span class="badge" th:if="${item.assistant().department() != null}"
+                                      th:text="${item.assistant().department()}">Department</span>
+                            </div>
+                            <div class="assignment-card-meta">
+                                <span th:text="${item.assistant().email()}">assistant@medibee.local</span>
+                                <span th:text="${item.assistant().phone()}">phone</span>
+                            </div>
+                        </div>
+                        <span class="status-pill"
+                              th:classappend="'status-' + ${#strings.toLowerCase(item.assistant().status())}"
+                              th:text="${item.assistant().status()}">ACTIVE</span>
+                    </div>
+
+                    <div class="assignment-pairing">
+                        <div th:if="${item.activeAssignment() != null}">
+                            <span class="muted">Assigned Doctor:</span>
+                            <strong th:text="${item.activeAssignment().doctorName()}">Dr. Name</strong>
+                            <span class="muted" th:text="'(' + ${item.activeAssignment().doctorEmail()} + ')'">(email)</span>
+                            <span class="muted" th:if="${item.activeAssignment().doctorSpecialization() != null}"
+                                  th:text="' · ' + ${item.activeAssignment().doctorSpecialization()}">Spec</span>
+                        </div>
+
+                        <span class="muted" th:if="${item.activeAssignment() == null and item.assistant().status() == 'ACTIVE'}">
+                            Eligible &amp; unassigned — assign from <a href="/admin/doctors">Doctor Management</a>
+                        </span>
+                        <span class="muted" th:if="${item.activeAssignment() == null and item.assistant().status() != 'ACTIVE'}">
+                            Must be APPROVED &amp; ACTIVE before assignment
+                        </span>
+
+                        <form th:if="${item.activeAssignment() != null}"
+                              th:action="@{/admin/assistants/{id}/unassign(id=${item.assistant().id()})}"
+                              method="post">
+                            <button type="submit" class="outline danger-btn btn-sm">Unassign from Doctor</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </article>
+
+        <div class="admin-side-stack">
+            <article class="panel admin-panel">
+                <div class="panel-head">
+                    <div>
+                        <h2>Unassigned Active Doctors</h2>
+                        <p class="muted">Approved doctors ready for an assistant.</p>
+                    </div>
+                    <span class="badge" th:text="${#lists.size(overview.eligibleDoctors())}">0</span>
+                </div>
+
+                <div class="empty-state" th:if="${#lists.isEmpty(overview.eligibleDoctors())}">
+                    <p class="muted">All active doctors currently have an assigned assistant.</p>
+                </div>
+
+                <ul class="assignment-highlights" th:if="${!#lists.isEmpty(overview.eligibleDoctors())}">
+                    <li th:each="doctor : ${overview.eligibleDoctors()}">
+                        <span class="highlight-icon" aria-hidden="true">✚</span>
+                        <div>
+                            <strong th:text="${doctor.fullName()}">Dr. Name</strong>
+                            <small th:text="${doctor.email()} + (${doctor.specialization()} != null ? ' · ' + ${doctor.specialization()} : '')">details</small>
+                        </div>
+                    </li>
+                </ul>
+            </article>
+
+            <article class="panel admin-panel">
+                <div class="eyebrow">SERVICE INTEGRATION</div>
+                <h2>Lookup Endpoints</h2>
+                <ul class="assignment-highlights">
+                    <li>
+                        <span class="highlight-icon" aria-hidden="true">◷</span>
+                        <div>
+                            <strong>Appointment &amp; Queue</strong>
+                            <small>Looks up active pairings by doctor or assistant ID.</small>
+                        </div>
+                    </li>
+                    <li>
+                        <span class="highlight-icon" aria-hidden="true">♡</span>
+                        <div>
+                            <strong>Patient &amp; Medical</strong>
+                            <small>Verifies assigned clinical support in real time.</small>
+                        </div>
+                    </li>
+                </ul>
+            </article>
+        </div>
+    </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
