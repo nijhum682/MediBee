@@ -113,5 +113,18 @@ main:has(.auth-register){display:flex;align-items:center;padding:16px 36px}
 .danger-btn{border-color:#e5a9a4;color:#8c261d;background:#fff;cursor:pointer}
 .danger-btn:hover{background:#fdeceb}
 .empty-state{padding:18px 0;text-align:center}
-@media(max-width:900px){.kpi-grid{grid-template-columns:repeat(2,1fr)}.admin-split{grid-template-columns:1fr}}
-@media(max-width:600px){.admin-main{padding:20px}.kpi-grid,.detail-grid{grid-template-columns:1fr}}
+.admin-panel select{display:block;width:100%;padding:9px 12px;border:1px solid var(--line);background:#f2f6f1;border-radius:8px;color:var(--ink);font:inherit;font-size:14px}
+.assignment-kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px}
+.assignment-card{display:grid;gap:12px;padding:16px 18px;background:#f7fbf8;border:1px solid var(--line);border-radius:12px}
+.assignment-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.assignment-card-meta{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:4px}
+.assignment-pairing{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:9px}
+.assignment-controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.assignment-inline-form{display:flex;gap:8px;align-items:center;flex:1 1 280px;flex-wrap:wrap}
+.assignment-inline-form select{flex:1 1 210px;min-width:190px}
+.assignment-highlights{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:10px}
+.assignment-highlights li{display:flex;gap:12px;align-items:center;background:#f7fbf8;border:1px solid var(--line);border-radius:11px;padding:11px 13px}
+.assignment-highlights strong{display:block;font-size:13px;color:var(--ink)}
+.assignment-highlights small{display:block;font-size:12px;color:var(--muted);line-height:1.4;margin-top:1px}
+@media(max-width:900px){.kpi-grid,.assignment-kpi-grid{grid-template-columns:repeat(2,1fr)}.admin-split{grid-template-columns:1fr}}
+@media(max-width:600px){.admin-main{padding:20px}.kpi-grid,.assignment-kpi-grid,.detail-grid{grid-template-columns:1fr}}
