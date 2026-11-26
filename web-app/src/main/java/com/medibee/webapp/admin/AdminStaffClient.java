@@ -153,6 +153,81 @@ public class AdminStaffClient {
         }
     }
 
+    public DoctorManagementOverviewView getAssignmentOverview(String accessToken) {
+        if (accessToken == null || accessToken.isBlank()) {
+            return DoctorManagementOverviewView.empty();
+        }
+        try {
+            DoctorManagementOverviewView body = restClient.get()
+                    .uri("/api/v1/identity/admin/assignments/overview")
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                    .retrieve()
+                    .body(DoctorManagementOverviewView.class);
+            return body != null ? body : DoctorManagementOverviewView.empty();
+        } catch (Exception ex) {
+            return DoctorManagementOverviewView.empty();
+        }
+    }
+
+    public DoctorAssignmentView assignOrReassignAssistant(
+            String accessToken,
+            UUID doctorId,
+            UUID assistantId,
+            String note) {
+        try {
+            Map<String, Object> payload = new LinkedHashMap<>();
+            payload.put("assistantId", assistantId);
+            if (note != null && !note.isBlank()) {
+                payload.put("note", note.trim());
+            }
+            return restClient.put()
+                    .uri("/api/v1/identity/admin/doctors/{doctorId}/assignment", doctorId)
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(payload)
+                    .retrieve()
+                    .body(DoctorAssignmentView.class);
+        } catch (HttpClientErrorException ex) {
+            throw new AdminClientException(extractMessage(ex));
+        }
+    }
+
+    public DoctorAssignmentView unassignDoctor(String accessToken, UUID doctorId, String note) {
+        try {
+            String uri = UriComponentsBuilder.fromPath("/api/v1/identity/admin/doctors/{doctorId}/assignment")
+                    .queryParamIfPresent("note", note != null && !note.isBlank()
+                            ? java.util.Optional.of(note.trim())
+                            : java.util.Optional.empty())
+                    .buildAndExpand(doctorId)
+                    .toUriString();
+            return restClient.delete()
+                    .uri(uri)
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                    .retrieve()
+                    .body(DoctorAssignmentView.class);
+        } catch (HttpClientErrorException ex) {
+            throw new AdminClientException(extractMessage(ex));
+        }
+    }
+
+    public DoctorAssignmentView unassignAssistant(String accessToken, UUID assistantId, String note) {
+        try {
+            String uri = UriComponentsBuilder.fromPath("/api/v1/identity/admin/assistants/{assistantId}/assignment")
+                    .queryParamIfPresent("note", note != null && !note.isBlank()
+                            ? java.util.Optional.of(note.trim())
+                            : java.util.Optional.empty())
+                    .buildAndExpand(assistantId)
+                    .toUriString();
+            return restClient.delete()
+                    .uri(uri)
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                    .retrieve()
+                    .body(DoctorAssignmentView.class);
+        } catch (HttpClientErrorException ex) {
+            throw new AdminClientException(extractMessage(ex));
+        }
+    }
+
     private String extractMessage(HttpClientErrorException ex) {
         try {
             Map<?, ?> body = objectMapper.readValue(ex.getResponseBodyAsString(), Map.class);
@@ -222,5 +297,42 @@ public class AdminStaffClient {
     }
 
     public record StaffDetailView(StaffAccountView account, List<AuditLogView> auditLogs) {
+    }
+
+    public record DoctorAssignmentView(
+            UUID assignmentId,
+            UUID doctorId,
+            String doctorName,
+            String doctorEmail,
+            String doctorBmdcNumber,
+            String doctorSpecialization,
+            String doctorStatus,
+            UUID assistantId,
+            String assistantName,
+            String assistantEmail,
+            String assistantDepartment,
+            String assistantStatus,
+            boolean active,
+            Instant assignedAt,
+            Instant unassignedAt,
+            String note
+    ) {
+    }
+
+    public record DoctorOverviewItemView(StaffAccountView doctor, DoctorAssignmentView activeAssignment) {
+    }
+
+    public record AssistantOverviewItemView(StaffAccountView assistant, DoctorAssignmentView activeAssignment) {
+    }
+
+    public record DoctorManagementOverviewView(
+            List<DoctorOverviewItemView> doctors,
+            List<AssistantOverviewItemView> assistants,
+            List<StaffAccountView> eligibleAssistants,
+            List<StaffAccountView> eligibleDoctors
+    ) {
+        public static DoctorManagementOverviewView empty() {
+            return new DoctorManagementOverviewView(List.of(), List.of(), List.of(), List.of());
+        }
     }
 }
