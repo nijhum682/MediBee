@@ -13,6 +13,7 @@ public class AppointmentProperties {
     private int maxAdvanceDays = 30;
     private String identityUrl = "http://localhost:8081";
     private boolean localDemoData = false;
+    private int queuePollSeconds = 10;
 
     public String getZoneId() {
         return zoneId;
@@ -52,5 +53,13 @@ public class AppointmentProperties {
 
     public void setLocalDemoData(boolean localDemoData) {
         this.localDemoData = localDemoData;
+    }
+
+    public int getQueuePollSeconds() {
+        return queuePollSeconds;
+    }
+
+    public void setQueuePollSeconds(int queuePollSeconds) {
+        this.queuePollSeconds = queuePollSeconds;
     }
 }

@@ -139,6 +139,12 @@ public class JpaQueueStore implements QueueStore {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Optional<QueueEntryDto> findEntryByAppointmentId(UUID appointmentId) {
+        return entryRepository.findByAppointmentId(appointmentId).map(this::toEntryDto);
+    }
+
+    @Override
     @Transactional
     public QueueEntryDto markServing(UUID sessionId, UUID entryId, CallerPrincipal actor, Instant now) {
         sessionRepository.findByIdForUpdate(sessionId)
