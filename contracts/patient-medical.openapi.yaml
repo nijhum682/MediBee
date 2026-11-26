@@ -16,6 +16,52 @@ paths:
           description: Authentication required
         '403':
           description: Non-patient role forbidden
+  /api/v1/medical/appointments/{appointmentId}/vitals:
+    put:
+      summary: Record or update vital signs for an authorized visit (assigned assistant only)
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Vital signs saved
+        '400':
+          description: Validation error or invalid BP range
+        '403':
+          description: Non-assistant or unassigned assistant forbidden
+    get:
+      summary: Get vital signs for an appointment (treating doctor, assigned assistant, or own patient)
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Vital signs returned
+        '403':
+          description: Unauthorized clinical access
+  /api/v1/medical/patients/{patientIdentityId}/vitals:
+    get:
+      summary: List vital signs for a patient (filtered by clinical authorization)
+      parameters:
+        - in: path
+          name: patientIdentityId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Vital signs list returned
+        '403':
+          description: Access denied
   /api/v1/medical/appointments/{appointmentId}/prescription:
     put:
       summary: Issue or update an electronic prescription (treating doctor only)
@@ -171,6 +217,52 @@ paths:
           description: Authentication required
         '403':
           description: Non-patient role forbidden
+  /api/v1/medical/appointments/{appointmentId}/vitals:
+    put:
+      summary: Record or update vital signs for an authorized visit (assigned assistant only)
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Vital signs saved
+        '400':
+          description: Validation error or invalid BP range
+        '403':
+          description: Non-assistant or unassigned assistant forbidden
+    get:
+      summary: Get vital signs for an appointment (treating doctor, assigned assistant, or own patient)
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Vital signs returned
+        '403':
+          description: Unauthorized clinical access
+  /api/v1/medical/patients/{patientIdentityId}/vitals:
+    get:
+      summary: List vital signs for a patient (filtered by clinical authorization)
+      parameters:
+        - in: path
+          name: patientIdentityId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Vital signs list returned
+        '403':
+          description: Access denied
   /api/v1/medical/appointments/{appointmentId}/prescription:
     put:
       summary: Issue or update an electronic prescription (treating doctor only)
@@ -342,6 +434,52 @@ paths:
           description: Authentication required
         '403':
           description: Non-patient role forbidden
+  /api/v1/medical/appointments/{appointmentId}/vitals:
+    put:
+      summary: Record or update vital signs for an authorized visit (assigned assistant only)
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Vital signs saved
+        '400':
+          description: Validation error or invalid BP range
+        '403':
+          description: Non-assistant or unassigned assistant forbidden
+    get:
+      summary: Get vital signs for an appointment (treating doctor, assigned assistant, or own patient)
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Vital signs returned
+        '403':
+          description: Unauthorized clinical access
+  /api/v1/medical/patients/{patientIdentityId}/vitals:
+    get:
+      summary: List vital signs for a patient (filtered by clinical authorization)
+      parameters:
+        - in: path
+          name: patientIdentityId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Vital signs list returned
+        '403':
+          description: Access denied
   /api/v1/medical/appointments/{appointmentId}/prescription:
     put:
       summary: Issue or update an electronic prescription (treating doctor only)
