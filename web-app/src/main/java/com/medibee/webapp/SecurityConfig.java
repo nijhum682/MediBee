@@ -1,11 +1,61 @@
 package com.medibee.webapp;
-import org.springframework.context.annotation.*;
+
+import com.medibee.webapp.auth.GatewayAuthenticationProvider;
+import com.medibee.webapp.auth.LoginFailureHandler;
+import com.medibee.webapp.auth.RoleRedirectAuthenticationSuccessHandler;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
+
 @Configuration
 public class SecurityConfig {
- @Bean SecurityFilterChain security(HttpSecurity http) throws Exception {
-  return http.authorizeHttpRequests(a -> a.requestMatchers("/","/about","/login","/register","/doctors","/css/**","/images/**","/actuator/health","/system").permitAll().anyRequest().denyAll()).formLogin(f -> f.disable()).httpBasic(b -> b.disable()).build();
- }
-}
 
+    @Bean
+    SecurityFilterChain security(
+            HttpSecurity http,
+            GatewayAuthenticationProvider authenticationProvider,
+            RoleRedirectAuthenticationSuccessHandler successHandler,
+            LoginFailureHandler failureHandler) throws Exception {
+        return http
+                .authenticationProvider(authenticationProvider)
+                .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
+                .authorizeHttpRequests(a -> a
+                        .requestMatchers(
+                                "/",
+                                "/about",
+                                "/login",
+                                "/register",
+                                "/doctors",
+                                "/css/**",
+                                "/images/**",
+                                "/actuator/health",
+                                "/system",
+                                "/access-denied")
+                        .permitAll()
+                        .requestMatchers("/patient/**").hasRole("PATIENT")
+                        .requestMatchers("/doctor/**").hasRole("DOCTOR")
+                        .requestMatchers("/assistant/**").hasRole("ASSISTANT")
+                        .requestMatchers("/admin/**").hasRole("ADMIN")
+                        .anyRequest().denyAll())
+                .formLogin(f -> f
+                        .loginPage("/login")
+                        .loginProcessingUrl("/login")
+                        .usernameParameter("email")
+                        .passwordParameter("password")
+                        .successHandler(successHandler)
+                        .failureHandler(failureHandler)
+                        .permitAll())
+                .logout(l -> l
+                        .logoutUrl("/logout")
+                        .logoutSuccessUrl("/login?logout")
+                        .invalidateHttpSession(true)
+                        .clearAuthentication(true)
+                        .deleteCookies("JSESSIONID")
+                        .permitAll())
+                .exceptionHandling(e -> e.accessDeniedPage("/access-denied"))
+                .httpBasic(b -> b.disable())
+                .build();
+    }
+}
