@@ -1,0 +1,81 @@
+openapi: 3.0.3
+info:
+  title: MediBee Live Queue Tracking API
+  version: 0.6.0
+  description: >
+    Read-only patient live queue status contract for feature/live-queue-tracking (Member 2).
+    Patients may only view queue progress for their own authorized appointments. Wait times
+    are clearly labeled as estimates and UI polling refreshes on a defined interval.
+servers:
+  - url: http://localhost:8080
+paths:
+  /api/v1/appointments/{appointmentId}/live-queue:
+    get:
+      summary: Get read-only live queue progress for an authorized patient's appointment
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - in: header
+          name: Authorization
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Live queue progress returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LiveQueueStatus'
+        '401':
+          description: Missing or invalid patient authentication
+        '403':
+          description: Appointment belongs to another patient or caller role is not PATIENT
+        '404':
+          description: Appointment not found
+components:
+  schemas:
+    LiveQueueStatus:
+      type: object
+      required:
+        - appointmentId
+        - bookingReference
+        - doctorId
+        - doctorName
+        - department
+        - date
+        - slotStart
+        - slotEnd
+        - timeZone
+        - appointmentStatus
+        - queueActive
+        - ownQueueStatus
+        - estimateLabel
+        - estimateNote
+        - pollingIntervalSeconds
+        - checkedAt
+      properties:
+        appointmentId: { type: string, format: uuid }
+        bookingReference: { type: string }
+        doctorId: { type: string, format: uuid }
+        doctorName: { type: string }
+        department: { type: string }
+        date: { type: string, format: date }
+        slotStart: { type: string }
+        slotEnd: { type: string }
+        timeZone: { type: string }
+        appointmentStatus: { type: string }
+        queueActive: { type: boolean }
+        ownSerial: { type: integer, nullable: true }
+        ownQueueStatus: { type: string }
+        nowServingSerial: { type: integer, nullable: true }
+        peopleAhead: { type: integer, nullable: true }
+        estimatedWaitMinutes: { type: integer, nullable: true }
+        estimateLabel: { type: string }
+        estimateNote: { type: string }
+        pollingIntervalSeconds: { type: integer, example: 10 }
+        checkedAt: { type: string, format: date-time }
