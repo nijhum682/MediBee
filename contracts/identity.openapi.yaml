@@ -310,6 +310,170 @@ paths:
                   $ref: '#/components/schemas/StaffAuditLogResponse'
         '403':
           description: Admin role required
+  /api/v1/identity/admin/assignments/overview:
+    get:
+      summary: Get doctor management, assistant management, and eligible unassigned staff
+      responses:
+        '200':
+          description: Doctors, assistants, and eligible unassigned lists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoctorManagementOverviewResponse'
+        '403':
+          description: Admin role required
+  /api/v1/identity/admin/assignments/eligible-assistants:
+    get:
+      summary: List APPROVED, ACTIVE, and UNASSIGNED assistants for assignment dropdowns
+      responses:
+        '200':
+          description: Eligible assistants
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StaffAccountResponse'
+        '403':
+          description: Admin role required
+  /api/v1/identity/admin/doctors/{doctorId}/assignment:
+    put:
+      summary: Assign or reassign one active assistant to an active doctor
+      parameters:
+        - name: doctorId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignAssistantRequest'
+      responses:
+        '200':
+          description: Active assignment created or updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoctorAssignmentResponse'
+        '400':
+          description: Doctor or assistant is not ACTIVE or has wrong role
+        '403':
+          description: Admin role required
+        '404':
+          description: Doctor or assistant not found
+        '409':
+          description: Assistant already assigned to another doctor or concurrent conflict
+    delete:
+      summary: Unassign the active assistant from a doctor
+      parameters:
+        - name: doctorId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: note
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Assignment deactivated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoctorAssignmentResponse'
+        '404':
+          description: Active assignment not found
+  /api/v1/identity/admin/assistants/{assistantId}/assignment:
+    delete:
+      summary: Unassign an assistant from their active doctor
+      parameters:
+        - name: assistantId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: note
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Assignment deactivated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoctorAssignmentResponse'
+        '404':
+          description: Active assignment not found
+  /api/v1/identity/assignments:
+    get:
+      summary: List all active doctor-assistant assignments (lookup for Appointment and Medical services)
+      responses:
+        '200':
+          description: Active assignments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DoctorAssignmentResponse'
+  /api/v1/identity/assignments/doctors/{doctorId}:
+    get:
+      summary: Look up the active assistant assigned to a doctor (for Members 2 and 3)
+      parameters:
+        - name: doctorId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Active assignment found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoctorAssignmentResponse'
+        '404':
+          description: Doctor has no active assistant assignment
+  /api/v1/identity/assignments/assistants/{assistantId}:
+    get:
+      summary: Look up the active doctor assigned to an assistant (for Members 2 and 3)
+      parameters:
+        - name: assistantId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Active assignment found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoctorAssignmentResponse'
+        '404':
+          description: Assistant has no active doctor assignment
+  /api/v1/identity/staff/me/assignment:
+    get:
+      summary: Look up the currently authenticated doctor or assistant's active assignment
+      responses:
+        '200':
+          description: Active assignment found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoctorAssignmentResponse'
+        '404':
+          description: No active assignment found
 components:
   schemas:
     StaffRole:
@@ -454,7 +618,7 @@ components:
         staffAccountId: { type: string, format: uuid }
         staffEmail: { type: string }
         staffName: { type: string }
-        action: { type: string, enum: [CREATED_BY_ADMIN, APPROVED, REJECTED, SUSPENDED, REACTIVATED] }
+        action: { type: string, enum: [CREATED_BY_ADMIN, APPROVED, REJECTED, SUSPENDED, REACTIVATED, ASSISTANT_ASSIGNED, ASSISTANT_REASSIGNED, ASSISTANT_UNASSIGNED] }
         previousStatus: { $ref: '#/components/schemas/AccountStatus', nullable: true }
         newStatus: { $ref: '#/components/schemas/AccountStatus' }
         reason: { type: string, nullable: true }
@@ -462,3 +626,53 @@ components:
         actorEmail: { type: string }
         actorName: { type: string }
         occurredAt: { type: string, format: date-time }
+    AssignAssistantRequest:
+      type: object
+      required: [assistantId]
+      properties:
+        assistantId: { type: string, format: uuid }
+        note: { type: string }
+    DoctorAssignmentResponse:
+      type: object
+      required: [assignmentId, doctorId, doctorName, doctorEmail, doctorStatus, assistantId, assistantName, assistantEmail, assistantStatus, active, assignedAt]
+      properties:
+        assignmentId: { type: string, format: uuid }
+        doctorId: { type: string, format: uuid }
+        doctorName: { type: string }
+        doctorEmail: { type: string }
+        doctorBmdcNumber: { type: string, nullable: true }
+        doctorSpecialization: { type: string, nullable: true }
+        doctorStatus: { $ref: '#/components/schemas/AccountStatus' }
+        assistantId: { type: string, format: uuid }
+        assistantName: { type: string }
+        assistantEmail: { type: string }
+        assistantDepartment: { type: string, nullable: true }
+        assistantStatus: { $ref: '#/components/schemas/AccountStatus' }
+        active: { type: boolean }
+        assignedAt: { type: string, format: date-time }
+        unassignedAt: { type: string, format: date-time, nullable: true }
+        note: { type: string, nullable: true }
+    DoctorManagementOverviewResponse:
+      type: object
+      required: [doctors, assistants, eligibleAssistants, eligibleDoctors]
+      properties:
+        doctors:
+          type: array
+          items:
+            type: object
+            properties:
+              doctor: { $ref: '#/components/schemas/StaffAccountResponse' }
+              activeAssignment: { $ref: '#/components/schemas/DoctorAssignmentResponse', nullable: true }
+        assistants:
+          type: array
+          items:
+            type: object
+            properties:
+              assistant: { $ref: '#/components/schemas/StaffAccountResponse' }
+              activeAssignment: { $ref: '#/components/schemas/DoctorAssignmentResponse', nullable: true }
+        eligibleAssistants:
+          type: array
+          items: { $ref: '#/components/schemas/StaffAccountResponse' }
+        eligibleDoctors:
+          type: array
+          items: { $ref: '#/components/schemas/StaffAccountResponse' }
