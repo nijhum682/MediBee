@@ -27,3 +27,13 @@ body{min-height:100vh;display:flex;flex-direction:column}body>main{width:100%;fl
 
 /* Navigation links share the same neutral treatment across pages. */
 .primary-nav a:first-child{color:#526b61}.primary-nav a:first-child:hover{color:#16865f}
+
+/* Login, session header, and RBAC feedback styles */
+.alert-error{padding:14px 18px;border-radius:10px;background:#fdeceb;border:1px solid #f4c7c3;color:#8c261d;font-size:13px;font-weight:600;margin:16px 0}
+.auth-submit{width:100%;margin-top:8px;cursor:pointer}
+.auth-foot{margin-top:20px;font-size:13px}
+.nav-user-pill{border:1px solid #cde2d5;background:#eef7f1;border-radius:8px;padding:8px 14px;color:#173f37;font-size:13px;font-weight:600;white-space:nowrap}
+.nav-user-pill:hover{text-decoration:none;border-color:#88c4a6}
+.nav-logout-form{margin:0}
+.nav-logout{background:#fff;cursor:pointer;font-size:14px;padding:9px 16px}
+.nav-logout:hover{background:#f2f7f4}

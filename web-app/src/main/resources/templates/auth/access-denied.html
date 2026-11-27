@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Access Denied')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+    <section class="directory-empty">
+        <div class="eyebrow">403 FORBIDDEN</div>
+        <h1>Access denied</h1>
+        <p>Your account role does not have permission to open this page.</p>
+        <a class="button" th:href="${currentUser != null ? currentUser.dashboardPath() : '/'}">Return to your workspace</a>
+    </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
