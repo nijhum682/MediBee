@@ -4,11 +4,12 @@
 <body>
 <header th:replace="~{fragments/layout :: header}"></header>
 <main>
-    <section class="auth">
-        <aside>
+    <section class="auth auth-register">
+        <aside class="auth-aside">
             <div class="eyebrow">WELCOME TO MEDIBEE</div>
             <h1>A little simpler.<br>A lot more caring.</h1>
             <p>One shared sign-in for patients, doctors, medical assistants and hospital administrators.</p>
+            <p class="muted auth-signin-note">New to MediBee? <a href="/register">Choose your account →</a></p>
         </aside>
         <article class="panel">
             <h2>Welcome back</h2>
@@ -22,9 +23,9 @@
                 <label>Password
                     <input type="password" name="password" placeholder="Enter your password" autocomplete="current-password" required>
                 </label>
-                <button type="submit" class="button auth-submit">Login</button>
+                <button type="submit" class="button submit-full">Login</button>
             </form>
-            <p class="auth-foot">New to MediBee? <a href="/register">Choose your account →</a></p>
+            <p class="muted auth-switch-note">Need a new account? <a href="/register">Register here →</a></p>
         </article>
     </section>
 </main>
