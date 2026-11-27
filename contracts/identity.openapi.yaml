@@ -1,0 +1,274 @@
+openapi: 3.0.3
+info:
+  title: MediBee Identity & Staff API
+  version: 0.1.0
+  description: Staff self-registration (doctor and medical assistant), document metadata, and status-based access control endpoints.
+servers:
+  - url: http://localhost:8080
+paths:
+  /api/v1/identity/staff/doctors/register:
+    post:
+      summary: Self-register a doctor account (initial PENDING status)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [fullName, email, phone, password, bmdcNumber, documents]
+              properties:
+                fullName:
+                  type: string
+                  minLength: 2
+                  maxLength: 120
+                email:
+                  type: string
+                  format: email
+                  maxLength: 255
+                phone:
+                  type: string
+                  pattern: '^\+?[0-9\-\s]{7,20}$'
+                password:
+                  type: string
+                  format: password
+                  minLength: 8
+                  maxLength: 100
+                bmdcNumber:
+                  type: string
+                  pattern: '^[A-Za-z0-9\-]{4,30}$'
+                specialization:
+                  type: string
+                  maxLength: 120
+                documents:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: string
+                    format: binary
+      responses:
+        '201':
+          description: Doctor registration submitted with PENDING status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffAccountResponse'
+        '400':
+          description: Invalid registration input or document
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Email or BMDC identifier already registered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/identity/staff/assistants/register:
+    post:
+      summary: Self-register a medical assistant account (initial PENDING status)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [fullName, email, phone, password, documents]
+              properties:
+                fullName:
+                  type: string
+                  minLength: 2
+                  maxLength: 120
+                email:
+                  type: string
+                  format: email
+                  maxLength: 255
+                phone:
+                  type: string
+                  pattern: '^\+?[0-9\-\s]{7,20}$'
+                password:
+                  type: string
+                  format: password
+                  minLength: 8
+                  maxLength: 100
+                department:
+                  type: string
+                  maxLength: 120
+                documents:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: string
+                    format: binary
+      responses:
+        '201':
+          description: Assistant registration submitted with PENDING status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffAccountResponse'
+        '400':
+          description: Invalid registration input or document
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Email already registered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/identity/staff/accounts/{id}/workspace:
+    get:
+      summary: Access staff workspace features (requires ACTIVE status)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Active staff workspace access granted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffWorkspaceResponse'
+        '403':
+          description: Staff account is PENDING or REJECTED and cannot access staff features
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Staff account not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/identity/staff/auth/verify:
+    post:
+      summary: Verify staff credentials and approval status
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffLoginRequest'
+      responses:
+        '200':
+          description: Credentials valid and account is ACTIVE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffAccountResponse'
+        '401':
+          description: Invalid email or password
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Account is PENDING approval or REJECTED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  schemas:
+    StaffRole:
+      type: string
+      enum: [DOCTOR, ASSISTANT]
+    AccountStatus:
+      type: string
+      enum: [PENDING, ACTIVE, REJECTED]
+    StaffDocumentSummary:
+      type: object
+      required: [id, originalFilename, contentType, sizeBytes, storageKey, uploadedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        originalFilename:
+          type: string
+        contentType:
+          type: string
+        sizeBytes:
+          type: integer
+          format: int64
+        storageKey:
+          type: string
+        uploadedAt:
+          type: string
+          format: date-time
+    StaffAccountResponse:
+      type: object
+      required: [id, fullName, email, phone, role, status, documents, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+        role:
+          $ref: '#/components/schemas/StaffRole'
+        status:
+          $ref: '#/components/schemas/AccountStatus'
+        bmdcNumber:
+          type: string
+          nullable: true
+        specialization:
+          type: string
+          nullable: true
+        department:
+          type: string
+          nullable: true
+        documents:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffDocumentSummary'
+        createdAt:
+          type: string
+          format: date-time
+    StaffWorkspaceResponse:
+      type: object
+      required: [staffId, fullName, role, status, message]
+      properties:
+        staffId:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+        role:
+          $ref: '#/components/schemas/StaffRole'
+        status:
+          $ref: '#/components/schemas/AccountStatus'
+        message:
+          type: string
+    StaffLoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+    ErrorResponse:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: string
