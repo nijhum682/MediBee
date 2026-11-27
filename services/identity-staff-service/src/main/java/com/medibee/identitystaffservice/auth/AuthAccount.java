@@ -91,6 +91,10 @@ public class AuthAccount {
         return status;
     }
 
+    public void setStatus(AuthStatus status) {
+        this.status = status;
+    }
+
     public Instant getCreatedAt() {
         return createdAt;
     }
