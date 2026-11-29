@@ -62,7 +62,11 @@
                 </div>
 
                 <div class="history-actions">
-                    <a class="outline" th:href="@{'/appointments/confirmation/' + ${appt.appointmentId}}">View details</a>
+                    <div class="queue-entry-actions">
+                        <a class="outline" th:href="@{'/appointments/confirmation/' + ${appt.appointmentId}}">View details</a>
+                        <a class="button" th:if="${appt.status != 'CANCELLED'}"
+                           th:href="@{'/appointments/' + ${appt.appointmentId} + '/track'}">Track live queue</a>
+                    </div>
                     <form th:if="${appt.status == 'BOOKED'}"
                           method="post"
                           th:action="@{'/appointments/' + ${appt.appointmentId} + '/cancel'}"
