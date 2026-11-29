@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Live queue tracker')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+    <section class="page-heading">
+        <div class="eyebrow">PATIENT LIVE QUEUE TRACKER</div>
+        <h1>Track your serial progress.</h1>
+        <p>Live updates for your authorized appointment. Wait times are estimates and refresh automatically.</p>
+    </section>
+
+    <section th:if="${authRequired == true}" class="availability-alert" role="alert">
+        <h2>Sign in required</h2>
+        <p>Please sign in as the booking patient to view live queue progress.</p>
+        <a class="button" href="/login">Go to Login</a>
+    </section>
+
+    <div th:unless="${authRequired == true}">
+        <p th:if="${demoSession}" class="notice">
+            Running in local preview mode with a demo patient session (pending Member 1 login-rbac integration).
+        </p>
+
+        <section th:if="${errorMessage != null}" class="availability-alert" role="alert">
+            <h2>Queue status unavailable</h2>
+            <p th:text="${errorMessage}">Error</p>
+            <div class="booking-actions">
+                <a class="outline" href="/appointments/my">Back to My Appointments</a>
+            </div>
+        </section>
+
+        <section th:if="${queue != null}" class="panel tracker-panel"
+                 id="live-tracker-root"
+                 th:attr="data-poll-url=@{'/appointments/' + ${queue.appointmentId} + '/track/status'},
+                          data-poll-seconds=${queue.pollingIntervalSeconds}">
+            <div class="availability-meta">
+                <div>
+                    <h2 th:text="${queue.doctorName}">Doctor Name</h2>
+                    <p class="muted"
+                       th:text="${queue.department + ' • Ref: ' + queue.bookingReference + ' • ' + queue.date + ' (' + queue.slotStart + ' – ' + queue.slotEnd + ' ' + queue.timeZone + ')'}">
+                    </p>
+                </div>
+                <div class="availability-badges">
+                    <span class="badge" id="tracker-queue-status" th:text="${queue.ownQueueStatus}">WAITING</span>
+                    <span class="badge" th:text="${'Auto-refresh: ' + queue.pollingIntervalSeconds + 's'}">Auto-refresh: 10s</span>
+                </div>
+            </div>
+
+            <div class="tracker-metrics">
+                <article class="tracker-card">
+                    <span class="tracker-label">Your Serial</span>
+                    <strong class="tracker-value" id="tracker-own-serial"
+                            th:text="${queue.ownSerial != null ? '#' + queue.ownSerial : 'Pending'}">#1</strong>
+                </article>
+                <article class="tracker-card">
+                    <span class="tracker-label">Now Serving</span>
+                    <strong class="tracker-value" id="tracker-now-serving"
+                            th:text="${queue.nowServingSerial != null ? '#' + queue.nowServingSerial : 'Not started'}">#1</strong>
+                </article>
+                <article class="tracker-card">
+                    <span class="tracker-label">People Ahead</span>
+                    <strong class="tracker-value" id="tracker-people-ahead"
+                            th:text="${queue.peopleAhead != null ? queue.peopleAhead : '—'}">0</strong>
+                </article>
+                <article class="tracker-card tracker-estimate-card">
+                    <span class="tracker-label" id="tracker-estimate-label" th:text="${queue.estimateLabel}">
+                        Estimated wait (approximate)
+                    </span>
+                    <strong class="tracker-value" id="tracker-estimated-wait"
+                            th:text="${queue.estimatedWaitMinutes != null ? '~' + queue.estimatedWaitMinutes + ' min' : '—'}">
+                        ~0 min
+                    </strong>
+                </article>
+            </div>
+
+            <p class="notice" id="tracker-estimate-note" th:text="${queue.estimateNote}">
+                Estimated wait times are approximate and may vary.
+            </p>
+
+            <div class="booking-actions">
+                <a class="button" id="manual-refresh-btn"
+                   th:href="@{'/appointments/' + ${queue.appointmentId} + '/track'}">
+                    Refresh status
+                </a>
+                <a class="outline" href="/appointments/my">Back to My Appointments</a>
+                <small class="muted" id="tracker-last-checked"
+                       th:text="${'Last updated: ' + queue.checkedAt}">Last updated</small>
+            </div>
+        </section>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<script>
+    (function () {
+        var root = document.getElementById('live-tracker-root');
+        if (!root) {
+            return;
+        }
+        var pollUrl = root.getAttribute('data-poll-url');
+        var seconds = parseInt(root.getAttribute('data-poll-seconds') || '10', 10);
+        if (!pollUrl || isNaN(seconds) || seconds < 5) {
+            return;
+        }
+
+        function setText(id, text) {
+            var el = document.getElementById(id);
+            if (el) {
+                el.textContent = text;
+            }
+        }
+
+        function poll() {
+            fetch(pollUrl, { headers: { 'Accept': 'application/json' } })
+                .then(function (resp) {
+                    if (!resp.ok) {
+                        throw new Error('Refresh failed');
+                    }
+                    return resp.json();
+                })
+                .then(function (data) {
+                    setText('tracker-queue-status', data.ownQueueStatus || '');
+                    setText('tracker-own-serial', data.ownSerial != null ? '#' + data.ownSerial : 'Pending');
+                    setText('tracker-now-serving', data.nowServingSerial != null ? '#' + data.nowServingSerial : 'Not started');
+                    setText('tracker-people-ahead', data.peopleAhead != null ? String(data.peopleAhead) : '—');
+                    setText('tracker-estimate-label', data.estimateLabel || 'Estimated wait (approximate)');
+                    setText('tracker-estimated-wait', data.estimatedWaitMinutes != null ? '~' + data.estimatedWaitMinutes + ' min' : '—');
+                    setText('tracker-estimate-note', data.estimateNote || '');
+                    setText('tracker-last-checked', data.checkedAt ? 'Last updated: ' + data.checkedAt : '');
+                })
+                .catch(function () {
+                    // Keep existing state visible if a transient poll fails.
+                });
+        }
+
+        setInterval(poll, seconds * 1000);
+    })();
+</script>
+</body>
+</html>
