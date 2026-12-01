@@ -121,7 +121,7 @@
     </div>
     <section id="symptom-editor" class="panel assistant-symptom-editor" aria-labelledby="symptom-editor-title" th:if="${editingSymptoms}">
         <div class="assistant-symptom-heading">
-            <a class="outline assistant-symptom-back" th:href="@{/assistant/dashboard(date=${selectedDate})}"
+            <a class="button assistant-symptom-back" th:href="@{/assistant/dashboard(date=${selectedDate})}"
                aria-label="Back to Dashboard" title="Back to Dashboard"><span aria-hidden="true">←</span></a>
             <h2 id="symptom-editor-title" th:text="${assistantPatientNames?.get(selectedSymptomVisit.patientId()) ?: 'Patient name unavailable'}">Visit</h2>
         </div>

@@ -255,6 +255,52 @@ class SerialQueueServiceTest {
                 .isInstanceOf(ForbiddenBookingException.class);
     }
 
+    @Test
+    void completeVisitMarksPatientCompletedAndAutomaticallyCallsNextWaitingSerial() {
+        var assistantA = new CallerPrincipal(ASSISTANT_A, UserRole.ASSISTANT);
+        var doctorA = new CallerPrincipal(DOCTOR_A, UserRole.DOCTOR);
+
+        UUID appt1 = bookAndCheckIn(DOCTOR_A, "09:00", assistantA);
+        UUID appt2 = bookAndCheckIn(DOCTOR_A, "09:15", assistantA);
+
+        QueueBoardResponse session = queueService.createOrOpenSession(assistantA, null, VISIT_DATE);
+        QueueEntryDto serial1 = queueService.issueSerial(assistantA, appt1);
+        QueueEntryDto serial2 = queueService.issueSerial(assistantA, appt2);
+        queueService.callNext(doctorA, session.sessionId());
+
+        QueueEntryDto completed = queueService.completeVisit(doctorA, appt1);
+        assertThat(completed.status()).isEqualTo(QueueEntryStatus.COMPLETED);
+
+        QueueBoardResponse board = queueService.getCurrentQueueBoard(doctorA, DOCTOR_A, VISIT_DATE);
+        assertThat(board.nowServing()).isNotNull();
+        assertThat(board.nowServing().entryId()).isEqualTo(serial2.entryId());
+        assertThat(board.nowServing().serialNumber()).isEqualTo(serial2.serialNumber());
+        assertThat(board.nowServing().status()).isEqualTo(QueueEntryStatus.SERVING);
+        assertThat(board.entries().stream().filter(e -> e.status() == QueueEntryStatus.COMPLETED).count()).isEqualTo(1);
+        assertThat(board.entries().stream().filter(e -> e.status() == QueueEntryStatus.WAITING).count()).isEqualTo(0);
+    }
+
+    @Test
+    void completeVisitPromotesWaitingFirstPatientWhenNoneServingAndCallsNext() {
+        var assistantA = new CallerPrincipal(ASSISTANT_A, UserRole.ASSISTANT);
+        var doctorA = new CallerPrincipal(DOCTOR_A, UserRole.DOCTOR);
+
+        UUID appt1 = bookAndCheckIn(DOCTOR_A, "09:00", assistantA);
+        UUID appt2 = bookAndCheckIn(DOCTOR_A, "09:15", assistantA);
+
+        queueService.createOrOpenSession(assistantA, null, VISIT_DATE);
+        queueService.issueSerial(assistantA, appt1);
+        QueueEntryDto serial2 = queueService.issueSerial(assistantA, appt2);
+
+        QueueEntryDto completed = queueService.completeVisit(doctorA, appt1);
+        assertThat(completed.status()).isEqualTo(QueueEntryStatus.COMPLETED);
+
+        QueueBoardResponse board = queueService.getCurrentQueueBoard(doctorA, DOCTOR_A, VISIT_DATE);
+        assertThat(board.nowServing()).isNotNull();
+        assertThat(board.nowServing().entryId()).isEqualTo(serial2.entryId());
+        assertThat(board.nowServing().status()).isEqualTo(QueueEntryStatus.SERVING);
+    }
+
     private UUID bookAndCheckIn(UUID doctorId, String slotStart, CallerPrincipal assistant) {
         AppointmentSummaryDto booked = bookingService.createAppointment(
                 UUID.randomUUID(),

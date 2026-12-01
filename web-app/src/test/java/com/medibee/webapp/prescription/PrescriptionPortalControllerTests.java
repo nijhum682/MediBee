@@ -31,6 +31,7 @@ class PrescriptionPortalControllerTests {
         mvc.perform(get("/doctor/prescriptions"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Create PDF Prescription")))
+                .andExpect(content().string(containsString("Save Medicine")))
                 .andExpect(content().string(containsString("Medicine Name")));
     }
 
