@@ -237,7 +237,22 @@ public class SerialQueueService {
         if (entry.status() == QueueEntryStatus.COMPLETED) {
             return entry;
         }
-        return queueStore.completeEntry(entry.entryId(), null, actor, hospitalClock.instant());
+        if (entry.status() == QueueEntryStatus.WAITING) {
+            List<QueueEntryDto> currentEntries = queueStore.findEntriesBySession(entry.sessionId());
+            boolean hasServing = currentEntries.stream()
+                    .anyMatch(e -> e.status() == QueueEntryStatus.SERVING);
+            if (!hasServing) {
+                entry = queueStore.markServing(entry.sessionId(), entry.entryId(), actor, hospitalClock.instant());
+            }
+        }
+        QueueEntryDto completed = queueStore.completeEntry(entry.entryId(), null, actor, hospitalClock.instant());
+        List<QueueEntryDto> entries = queueStore.findEntriesBySession(completed.sessionId());
+        boolean alreadyServing = entries.stream().anyMatch(e -> e.status() == QueueEntryStatus.SERVING);
+        if (!alreadyServing) {
+            queueStrategy.selectNext(entries).ifPresent(nextEntry ->
+                    queueStore.markServing(completed.sessionId(), nextEntry.entryId(), actor, hospitalClock.instant()));
+        }
+        return completed;
     }
 
     public QueueEntryDto completeEntry(CallerPrincipal actor, UUID entryId, String reason) {

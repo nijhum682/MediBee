@@ -77,17 +77,22 @@
                     </ol>
                 </div>
 
-                <button type="button" class="outline" id="add-medicine-btn">Add Medicine</button>
+                <div class="doctor-medicine-actions">
+                    <button type="button" class="outline" id="add-medicine-btn">Add Medicine</button>
+                    <button type="button" class="button" id="save-medicine-btn">Save Medicine</button>
+                </div>
+                <p id="medicine-save-status" class="muted" role="status" hidden></p>
             </section>
         </div>
         <div class="form-actions">
             <button th:if="${issuedPrescription == null}" type="submit" class="button">Create PDF Prescription</button>
-            <a th:if="${issuedPrescription != null}" class="button" target="_blank" rel="noopener"
+            <a th:if="${issuedPrescription != null}" id="open-pdf-btn" class="outline" target="_blank" rel="noopener"
                th:href="@{/doctor/prescriptions/{id}/pdf(id=${issuedPrescription['id']})}">Open PDF</a>
+            <button th:if="${issuedPrescription != null}" id="update-prescription-btn" type="submit" class="outline" hidden>Update Prescription</button>
             <a th:if="${issuedPrescription != null}" class="outline"
                th:href="@{/doctor/prescriptions/{id}/pdf(id=${issuedPrescription['id']})}"
                th:download="|prescription-${issuedPrescription['id']}.pdf|">Download PDF</a>
-            <button th:if="${issuedPrescription != null}" class="button" type="submit"
+            <button th:if="${issuedPrescription != null}" class="outline" type="submit"
                     form="complete-visit-form">Done · Complete Visit</button>
         </div>
     </form>
@@ -98,25 +103,94 @@
 
 <script>
 (function(){
-  var btn=document.getElementById('add-medicine-btn'), container=document.getElementById('rx-items-container');
-  if(!btn||!container) return;
-  btn.addEventListener('click',function(){
-    var idx=container.querySelectorAll('.rx-form-row').length;
-    var row=document.createElement('li');
-    row.className='rx-form-row';
-    row.style.borderTop='1px solid var(--line)';
-    row.style.paddingTop='12px';
-    row.style.marginTop='12px';
-    row.innerHTML=
-      '<div class="form-grid">'
-      +'<label>Medicine Name *<input type="text" name="items['+idx+'].medicineName" maxlength="150" required placeholder="e.g., Cap. Sergel"></label>'
-      +'<label>Dosage *<input type="text" name="items['+idx+'].dosage" maxlength="100" required placeholder="e.g., 20 mg"></label>'
-      +'<label>Frequency *<input type="text" name="items['+idx+'].frequency" maxlength="100" required placeholder="e.g., 1+0+1"></label>'
-      +'<label>Duration *<input type="text" name="items['+idx+'].duration" maxlength="100" required placeholder="e.g., 10 days"></label>'
-      +'</div>'
-      +'<label>Instructions<input type="text" name="items['+idx+'].instructions" maxlength="500" placeholder="e.g., 15 minutes before meal"></label>';
-    container.appendChild(row);
-  });
+  var btn=document.getElementById('add-medicine-btn'),
+      saveBtn=document.getElementById('save-medicine-btn'),
+      saveStatus=document.getElementById('medicine-save-status'),
+      container=document.getElementById('rx-items-container'),
+      openPdfBtn=document.getElementById('open-pdf-btn'),
+      updateBtn=document.getElementById('update-prescription-btn'),
+      form=container?container.closest('form'):null;
+
+  function markPrescriptionDirty(){
+    if(openPdfBtn&&updateBtn){
+      openPdfBtn.hidden=true;
+      updateBtn.hidden=false;
+    }
+  }
+  window.__medibeeMarkRxDirty=markPrescriptionDirty;
+
+  if(btn&&container){
+    btn.addEventListener('click',function(){
+      var idx=container.querySelectorAll('.rx-form-row').length;
+      var row=document.createElement('li');
+      row.className='rx-form-row';
+      row.style.borderTop='1px solid var(--line)';
+      row.style.paddingTop='12px';
+      row.style.marginTop='12px';
+      row.innerHTML=
+        '<div class="form-grid">'
+        +'<label>Medicine Name *<input type="text" name="items['+idx+'].medicineName" maxlength="150" required placeholder="e.g., Cap. Sergel"></label>'
+        +'<label>Dosage *<input type="text" name="items['+idx+'].dosage" maxlength="100" required placeholder="e.g., 20 mg"></label>'
+        +'<label>Frequency *<input type="text" name="items['+idx+'].frequency" maxlength="100" required placeholder="e.g., 1+0+1"></label>'
+        +'<label>Duration *<input type="text" name="items['+idx+'].duration" maxlength="100" required placeholder="e.g., 10 days"></label>'
+        +'</div>'
+        +'<label>Instructions<input type="text" name="items['+idx+'].instructions" maxlength="500" placeholder="e.g., 15 minutes before meal"></label>';
+      container.appendChild(row);
+      markPrescriptionDirty();
+    });
+
+    container.addEventListener('input',markPrescriptionDirty);
+    container.addEventListener('change',markPrescriptionDirty);
+  }
+
+  if(saveBtn&&container&&saveStatus){
+    saveBtn.addEventListener('click',function(){
+      var rows=Array.from(container.querySelectorAll('.rx-form-row'));
+      var validCount=0;
+      var firstMissing=null;
+      for(var i=0;i<rows.length;i++){
+        var inputs=rows[i].querySelectorAll('input[type="text"]');
+        var med=inputs[0], dos=inputs[1], freq=inputs[2], dur=inputs[3], inst=inputs[4];
+        var required=[med,dos,freq,dur];
+        var anyFilled=required.some(function(el){return el&&el.value.trim().length>0;})||(inst&&inst.value.trim().length>0);
+        if(!anyFilled) continue;
+        var missing=required.find(function(el){return !el||el.value.trim().length===0;});
+        if(missing){
+          firstMissing=missing;
+          break;
+        }
+        validCount++;
+      }
+      if(firstMissing){
+        saveStatus.hidden=false;
+        saveStatus.textContent='Complete all required medicine fields before saving.';
+        firstMissing.reportValidity();
+        return;
+      }
+      if(validCount===0){
+        saveStatus.hidden=false;
+        saveStatus.textContent='Enter at least one medicine before saving.';
+        var firstInput=container.querySelector('.rx-form-row input[type="text"]');
+        if(firstInput) firstInput.reportValidity();
+        return;
+      }
+      markPrescriptionDirty();
+      saveStatus.hidden=false;
+      saveStatus.textContent=updateBtn
+        ?'Medicines saved. Click Update Prescription to confirm.'
+        :'Medicines saved. Click Create PDF Prescription to issue.';
+    });
+  }
+
+  if(form&&updateBtn){
+    form.addEventListener('submit',function(event){
+      if(!updateBtn.hidden&&(event.submitter===updateBtn||!openPdfBtn||openPdfBtn.hidden)){
+        if(!window.confirm('Confirm updating this prescription? The updated prescription will be stored everywhere.')){
+          event.preventDefault();
+        }
+      }
+    });
+  }
 })();
 
 const adviceInput = document.getElementById('advice-input');
@@ -140,6 +214,7 @@ if (adviceInput) {
         field.value = next;
         adviceInput.value = '';
         adviceInput.focus();
+        if (window.__medibeeMarkRxDirty) window.__medibeeMarkRxDirty();
         return true;
     }
     document.getElementById('add-advice').addEventListener('click', addAdvice);
