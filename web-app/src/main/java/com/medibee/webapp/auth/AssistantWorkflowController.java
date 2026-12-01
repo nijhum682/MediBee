@@ -11,6 +11,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
@@ -63,6 +64,15 @@ public class AssistantWorkflowController {
         try {
             gateway.post().uri("/api/v1/appointments/{id}/approve-window?windowStart={start}", id, windowStart.toString())
                     .retrieve().toBodilessEntity();
+            redirect.addFlashAttribute("successMessage", "Appointment accepted.");
+        } catch (RestClientResponseException ex) {
+            String message = switch (ex.getStatusCode().value()) {
+                case 409 -> "This window has no available slot for the request, or the request was already handled. Check the latest list.";
+                case 400 -> "The selected window is no longer available. Choose another window.";
+                case 403 -> "You are no longer assigned to this appointment.";
+                default -> "Could not approve the request. Please try again.";
+            };
+            redirect.addFlashAttribute("errorMessage", message);
         } catch (RestClientException ex) {
             redirect.addFlashAttribute("errorMessage", "Could not approve this request for the selected window.");
         }
@@ -89,9 +99,22 @@ public class AssistantWorkflowController {
             redirect.addFlashAttribute("successMessage", "Symptoms saved.");
         } catch (RestClientException ex) {
             redirect.addFlashAttribute("errorMessage", "Could not save symptoms for this visit.");
+            redirect.addAttribute("symptomAppointment", id);
         }
-        redirect.addAttribute("symptomAppointment", id);
         return dashboard(date, redirect);
+    }
+
+    public record PatientName(String fullName) {}
+
+    public String loadPatientName(UUID appointmentId) {
+        try {
+            PatientName name = gateway.get()
+                    .uri("/api/v1/medical/appointments/{id}/symptoms/patient-name", appointmentId)
+                    .retrieve().body(PatientName.class);
+            return name == null ? null : name.fullName();
+        } catch (RestClientException ex) {
+            return null;
+        }
     }
 
     public String loadSymptoms(UUID id) {
@@ -105,7 +128,7 @@ public class AssistantWorkflowController {
     }
 
     private String dashboard(LocalDate date, RedirectAttributes redirect) {
-        redirect.addAttribute("date", date);
+        redirect.addAttribute("date", date.toString());
         return "redirect:/assistant/dashboard";
     }
 }

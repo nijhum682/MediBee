@@ -182,10 +182,28 @@ public class InMemoryAppointmentStore implements AppointmentStore, BookedSlotRea
         synchronized (bookingLock) {
             AppointmentRecord request = findById(id)
                     .orElseThrow(() -> new AppointmentNotFoundException("Appointment not found: " + id));
-            if (request.status() != AppointmentStatus.BOOKED || request.slotStart() != null) {
-                throw new SlotConflictException("Request already has a decision or a time");
+            if (request.status() != AppointmentStatus.BOOKED) {
+                throw new SlotConflictException("Request already has a decision");
             }
-            return createBooking(request.assignSlot(start, end));
+            var doctorKey = new DoctorSlotKey(request.doctorId(), request.appointmentDate(), start);
+            var patientKey = new PatientSlotKey(request.patientId(), request.appointmentDate(), start);
+            UUID doctorBooking = activeDoctorSlots.get(doctorKey);
+            UUID patientBooking = activePatientSlots.get(patientKey);
+            if (doctorBooking != null && !id.equals(doctorBooking)) {
+                throw new SlotConflictException("Selected time slot is already booked");
+            }
+            if (patientBooking != null && !id.equals(patientBooking)) {
+                throw new SlotConflictException("Patient already has an appointment at this time");
+            }
+            if (request.slotStart() != null) {
+                activeDoctorSlots.remove(new DoctorSlotKey(request.doctorId(), request.appointmentDate(), request.slotStart()), id);
+                activePatientSlots.remove(new PatientSlotKey(request.patientId(), request.appointmentDate(), request.slotStart()), id);
+            }
+            var assigned = request.assignSlot(start, end);
+            appointmentsById.put(id, assigned);
+            activeDoctorSlots.put(doctorKey, id);
+            activePatientSlots.put(patientKey, id);
+            return assigned;
         }
     }
 
