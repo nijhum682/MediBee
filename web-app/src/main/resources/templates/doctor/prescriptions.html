@@ -4,7 +4,7 @@
 <body>
 <header th:replace="~{fragments/layout :: header}"></header>
 
-<main>
+<main class="doctor-visit">
     <div class="page-heading patient-header">
         <div>
             <h1>Patient Details</h1>
@@ -19,66 +19,80 @@
 
     <p class="alert-error" th:if="${visitUnavailable}">This visit is unavailable.</p>
     <p class="muted" th:if="${visitDetailsError}" th:text="${visitDetailsError}"></p>
-    <section class="panel" th:unless="${visitUnavailable}">
-        <h2>Patient Symptoms</h2>
-        <p class="muted" th:if="${visitSymptoms == null or #lists.isEmpty(visitSymptoms)}">No assistant symptoms recorded.</p>
-        <ol th:if="${visitSymptoms != null}"><li th:each="symptom : ${visitSymptoms}" th:text="${symptom}"></li></ol>
-    </section>
     <form th:unless="${visitUnavailable}" th:action="@{/doctor/prescriptions}" th:object="${prescriptionForm}" method="post" class="profile-form">
         <input type="hidden" th:field="*{appointmentId}">
         <input type="hidden" th:field="*{followUp}">
         <input type="hidden" th:field="*{diagnosisSummary}">
         <input type="hidden" th:field="*{investigations}">
-        <section class="panel doctor-rx-section">
-            <h2>Medicines</h2>
-                <ol id="rx-items-container" class="doctor-rx-list">
-                    <li class="rx-form-row" th:each="item, stat : *{items}">
-                        <div class="form-grid">
-                            <label>
-                                Medicine Name *
-                                <input type="text" th:field="*{items[__${stat.index}__].medicineName}" maxlength="150" required placeholder="e.g., Tab. Napa Extend">
-                            </label>
-                            <label>
-                                Dosage *
-                                <input type="text" th:field="*{items[__${stat.index}__].dosage}" maxlength="100" required placeholder="e.g., 665 mg">
-                            </label>
-                            <label>
-                                Frequency *
-                                <input type="text" th:field="*{items[__${stat.index}__].frequency}" maxlength="100" required placeholder="e.g., 1+1+1">
-                            </label>
-                            <label>
-                                Duration *
-                                <input type="text" th:field="*{items[__${stat.index}__].duration}" maxlength="100" required placeholder="e.g., 3 days">
-                            </label>
-                        </div>
-                        <label>
-                            Instructions
-                            <input type="text" th:field="*{items[__${stat.index}__].instructions}" maxlength="500" placeholder="e.g., After meal / if fever">
-                        </label>
-                    </li>
-                </ol>
-
-            <button type="button" class="outline" id="add-medicine-btn">Add Medicine</button>
-        </section>
-        <section class="panel doctor-rx-section">
-            <h2>Notes &amp; Advice</h2>
-            <div class="assistant-fields">
-                <label>Advice <input type="text" id="advice-input" maxlength="250"></label>
-                <button class="outline" type="button" id="add-advice">Add Note</button>
+        <div class="doctor-visit-grid">
+            <div class="doctor-visit-notes">
+                <section class="panel">
+                    <h2 id="visit-symptoms-title">Patient Symptoms</h2>
+                    <div class="doctor-panel-scroll" tabindex="0" role="region" aria-labelledby="visit-symptoms-title">
+                        <p class="muted" th:if="${visitSymptoms == null or #lists.isEmpty(visitSymptoms)}">No assistant symptoms recorded.</p>
+                        <ol th:if="${visitSymptoms != null}"><li th:each="symptom : ${visitSymptoms}" th:text="${symptom}"></li></ol>
+                    </div>
+                </section>
+                <section class="panel doctor-rx-section">
+                    <h2 id="visit-advice-title">Notes &amp; Advice</h2>
+                    <div class="assistant-fields">
+                        <label>Advice <input type="text" id="advice-input" maxlength="250"></label>
+                        <button class="outline" type="button" id="add-advice">Add Note</button>
+                    </div>
+                    <div class="doctor-panel-scroll" tabindex="0" role="region" aria-labelledby="visit-advice-title">
+                        <ol id="advice-list"></ol>
+                    </div>
+                    <input type="hidden" th:field="*{generalInstructions}">
+                    <p id="advice-limit" role="status" hidden>Keep advice under 1,000 characters.</p>
+                </section>
             </div>
-            <ol id="advice-list"></ol>
-            <input type="hidden" th:field="*{generalInstructions}">
-            <p id="advice-limit" role="status" hidden>Keep advice under 1,000 characters.</p>
-        </section>
+            <section class="panel doctor-rx-section">
+                <h2 id="visit-medicines-title">Medicines</h2>
+                <div class="doctor-panel-scroll" tabindex="0" role="region" aria-labelledby="visit-medicines-title">
+                    <ol id="rx-items-container" class="doctor-rx-list">
+                        <li class="rx-form-row" th:each="item, stat : *{items}">
+                            <div class="form-grid">
+                                <label>
+                                    Medicine Name *
+                                    <input type="text" th:field="*{items[__${stat.index}__].medicineName}" maxlength="150" required placeholder="e.g., Tab. Napa Extend">
+                                </label>
+                                <label>
+                                    Dosage *
+                                    <input type="text" th:field="*{items[__${stat.index}__].dosage}" maxlength="100" required placeholder="e.g., 665 mg">
+                                </label>
+                                <label>
+                                    Frequency *
+                                    <input type="text" th:field="*{items[__${stat.index}__].frequency}" maxlength="100" required placeholder="e.g., 1+1+1">
+                                </label>
+                                <label>
+                                    Duration *
+                                    <input type="text" th:field="*{items[__${stat.index}__].duration}" maxlength="100" required placeholder="e.g., 3 days">
+                                </label>
+                            </div>
+                            <label>
+                                Instructions
+                                <input type="text" th:field="*{items[__${stat.index}__].instructions}" maxlength="500" placeholder="e.g., After meal / if fever">
+                            </label>
+                        </li>
+                    </ol>
+                </div>
+
+                <button type="button" class="outline" id="add-medicine-btn">Add Medicine</button>
+            </section>
+        </div>
         <div class="form-actions">
-            <button type="submit" class="button">Create PDF Prescription</button>
-            <a th:if="${issuedPrescription != null}" class="outline" target="_blank" rel="noopener"
+            <button th:if="${issuedPrescription == null}" type="submit" class="button">Create PDF Prescription</button>
+            <a th:if="${issuedPrescription != null}" class="button" target="_blank" rel="noopener"
                th:href="@{/doctor/prescriptions/{id}/pdf(id=${issuedPrescription['id']})}">Open PDF</a>
+            <a th:if="${issuedPrescription != null}" class="outline"
+               th:href="@{/doctor/prescriptions/{id}/pdf(id=${issuedPrescription['id']})}"
+               th:download="|prescription-${issuedPrescription['id']}.pdf|">Download PDF</a>
+            <button th:if="${issuedPrescription != null}" class="button" type="submit"
+                    form="complete-visit-form">Done · Complete Visit</button>
         </div>
     </form>
-    <form th:if="${issuedPrescription != null}"
+    <form id="complete-visit-form" th:if="${issuedPrescription != null}" hidden
           th:action="@{/doctor/prescriptions/{id}/done(id=${prescriptionForm.appointmentId})}" method="post">
-        <button class="button" type="submit">Done · Complete Visit</button>
     </form>
 </main>
 
