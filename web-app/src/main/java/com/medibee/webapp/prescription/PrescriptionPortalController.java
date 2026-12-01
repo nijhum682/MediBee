@@ -110,7 +110,10 @@ public class PrescriptionPortalController {
             return "doctor/prescriptions";
         }
 
-        addVisitDetails(model, user, form.getAppointmentId().trim());
+        String appointmentId = form.getAppointmentId().trim();
+        String doctorId = resolveUserId(user, session, DEMO_DOCTOR_ID);
+        String token = user != null ? user.accessToken() : null;
+        addVisitDetails(model, user, appointmentId);
         List<Map<String, Object>> validItems = new ArrayList<>();
         if (form.getItems() != null) {
             for (ItemRow row : form.getItems()) {
@@ -120,6 +123,7 @@ public class PrescriptionPortalController {
                 }
                 if (isBlank(row.getMedicineName()) || isBlank(row.getDosage())
                         || isBlank(row.getFrequency()) || isBlank(row.getDuration())) {
+                    model.addAttribute("issuedPrescription", fetchByAppointment(doctorId, token, appointmentId));
                     model.addAttribute("errorMessage", "Medicine name, dosage, frequency, and duration are required.");
                     return "doctor/prescriptions";
                 }
@@ -134,12 +138,11 @@ public class PrescriptionPortalController {
         }
 
         if (validItems.isEmpty()) {
+            model.addAttribute("issuedPrescription", fetchByAppointment(doctorId, token, appointmentId));
             model.addAttribute("errorMessage", "Medicine name, dosage, frequency, and duration are required.");
             return "doctor/prescriptions";
         }
 
-        String doctorId = resolveUserId(user, session, DEMO_DOCTOR_ID);
-        String token = user != null ? user.accessToken() : null;
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("diagnosisSummary", form.getDiagnosisSummary());
         payload.put("investigations", form.getInvestigations());
@@ -149,7 +152,7 @@ public class PrescriptionPortalController {
 
         try {
             var spec = client.put()
-                    .uri("/api/v1/medical/appointments/{id}/prescription", form.getAppointmentId().trim())
+                    .uri("/api/v1/medical/appointments/{id}/prescription", appointmentId)
                     .header("X-User-Id", doctorId)
                     .header("X-User-Role", "DOCTOR");
             if (token != null && !token.isBlank()) {
@@ -161,15 +164,17 @@ public class PrescriptionPortalController {
                     .body(Map.class);
             model.addAttribute("issuedPrescription", saved);
             try {
-                visitCompletion.savePrescriptionNotes(UUID.fromString(form.getAppointmentId().trim()),
+                visitCompletion.savePrescriptionNotes(UUID.fromString(appointmentId),
                         form.getGeneralInstructions());
                 model.addAttribute("saved", true);
             } catch (org.springframework.web.client.RestClientException ex) {
                 model.addAttribute("errorMessage", "Prescription issued. Could not save the consultation notes.");
             }
         } catch (RestClientResponseException ex) {
+            model.addAttribute("issuedPrescription", fetchByAppointment(doctorId, token, appointmentId));
             model.addAttribute("errorMessage", "Could not issue prescription (" + ex.getStatusCode().value() + ").");
         } catch (Exception ex) {
+            model.addAttribute("issuedPrescription", fetchByAppointment(doctorId, token, appointmentId));
             model.addAttribute("errorMessage", "Medical service is unavailable right now.");
         }
 
