@@ -25,6 +25,7 @@ import com.medibee.appointmentqueueservice.security.CallerPrincipal;
 import com.medibee.appointmentqueueservice.security.UserRole;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -167,11 +168,18 @@ public class SerialQueueService {
                 .filter(item -> item.dayOfWeek() == appointment.appointmentDate().getDayOfWeek()
                         && item.startTime().equals(windowStart))
                 .findFirst().orElseThrow(() -> new SlotConflictException("Choose a published schedule window"));
-        var slot = availabilityService.getAvailability(appointment.doctorId(), appointment.appointmentDate())
-                .slots().stream().filter(item -> item.selectable())
-                .filter(item -> !java.time.LocalTime.parse(item.startTime()).isBefore(window.startTime())
-                        && !java.time.LocalTime.parse(item.endTime()).isAfter(window.endTime()))
-                .findFirst().orElseThrow(() -> new SlotConflictException("No open slots in this schedule window"));
+        var eligibleSlots = availabilityService.getAvailability(appointment.doctorId(), appointment.appointmentDate())
+                .slots().stream()
+                .filter(item -> !LocalTime.parse(item.startTime()).isBefore(window.startTime())
+                        && !LocalTime.parse(item.endTime()).isAfter(window.endTime()))
+                .toList();
+        var existingSlot = eligibleSlots.stream()
+                .filter(item -> item.startAt().toInstant().isAfter(hospitalClock.instant()))
+                .filter(item -> LocalTime.parse(item.startTime()).equals(appointment.slotStart())
+                        && LocalTime.parse(item.endTime()).equals(appointment.slotEnd()))
+                .findFirst();
+        var slot = existingSlot.or(() -> eligibleSlots.stream().filter(item -> item.selectable()).findFirst())
+                .orElseThrow(() -> new SlotConflictException("No open slots in this schedule window"));
         var assigned = appointmentStore.assignRequestedSlot(appointmentId,
                 java.time.LocalTime.parse(slot.startTime()), java.time.LocalTime.parse(slot.endTime()), hospitalClock.instant());
         return queueStore.issueSerial(assigned.doctorId(), assigned.appointmentDate(),

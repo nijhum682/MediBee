@@ -159,8 +159,14 @@ public class PrescriptionPortalController {
                     .body(payload)
                     .retrieve()
                     .body(Map.class);
-            model.addAttribute("saved", true);
             model.addAttribute("issuedPrescription", saved);
+            try {
+                visitCompletion.savePrescriptionNotes(UUID.fromString(form.getAppointmentId().trim()),
+                        form.getGeneralInstructions());
+                model.addAttribute("saved", true);
+            } catch (org.springframework.web.client.RestClientException ex) {
+                model.addAttribute("errorMessage", "Prescription issued. Could not save the consultation notes.");
+            }
         } catch (RestClientResponseException ex) {
             model.addAttribute("errorMessage", "Could not issue prescription (" + ex.getStatusCode().value() + ").");
         } catch (Exception ex) {
@@ -168,6 +174,12 @@ public class PrescriptionPortalController {
         }
 
         return "doctor/prescriptions";
+    }
+
+    @GetMapping("/doctor/prescriptions/{appointmentId}/done")
+    public String returnFromCompletionLink(@PathVariable UUID appointmentId, RedirectAttributes redirect) {
+        redirect.addAttribute("appointmentId", appointmentId);
+        return "redirect:/doctor/prescriptions";
     }
 
     @PostMapping("/doctor/prescriptions/{appointmentId}/done")
@@ -182,7 +194,6 @@ public class PrescriptionPortalController {
         }
         String message = switch (result) {
             case PRESCRIPTION_REQUIRED -> "Save the visit prescription before marking it done.";
-            case CONSULTATION_REQUIRED -> "Save the consultation notes before marking the visit done.";
             default -> "Could not finish the visit. Check the queue and retry.";
         };
         redirect.addFlashAttribute("errorMessage", message);

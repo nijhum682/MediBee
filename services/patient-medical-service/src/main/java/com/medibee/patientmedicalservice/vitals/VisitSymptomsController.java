@@ -1,6 +1,10 @@
 package com.medibee.patientmedicalservice.vitals;
 
 import com.medibee.patientmedicalservice.identity.ClinicalAuthorizationClient;
+import com.medibee.patientmedicalservice.identity.ClinicalAuthorizationClient.AppointmentSummary;
+import com.medibee.patientmedicalservice.identity.IdentityVerificationClient;
+import com.medibee.patientmedicalservice.patient.PatientProfile;
+import com.medibee.patientmedicalservice.patient.PatientProfileRepository;
 import com.medibee.patientmedicalservice.security.RequestIdentityResolver;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -20,14 +24,19 @@ import org.springframework.web.server.ResponseStatusException;
 public class VisitSymptomsController {
     private final ClinicalAuthorizationClient clinical;
     private final RequestIdentityResolver identities;
+    private final PatientProfileRepository profiles;
+    private final IdentityVerificationClient patientIdentities;
     private final ObjectProvider<JdbcTemplate> database;
     private final Map<UUID, String> localNotes = new ConcurrentHashMap<>();
 
     public VisitSymptomsController(ClinicalAuthorizationClient clinical, RequestIdentityResolver identities,
-            ObjectProvider<JdbcTemplate> database) {
+            ObjectProvider<JdbcTemplate> database, PatientProfileRepository profiles,
+            IdentityVerificationClient patientIdentities) {
         this.clinical = clinical;
         this.identities = identities;
         this.database = database;
+        this.profiles = profiles;
+        this.patientIdentities = patientIdentities;
     }
 
     public record Symptoms(@NotBlank @Size(max = 1000) String notes) {}
@@ -39,6 +48,20 @@ public class VisitSymptomsController {
         if (jdbc == null) return new Symptoms(localNotes.getOrDefault(id, ""));
         return jdbc.query("SELECT notes FROM visit_symptoms WHERE appointment_id = ?",
                 (row, index) -> new Symptoms(row.getString(1)), id).stream().findFirst().orElse(new Symptoms(""));
+    }
+
+    public record PatientName(String fullName) {}
+
+    @GetMapping("/patient-name")
+    public PatientName patientName(HttpServletRequest request, @PathVariable UUID id) {
+        UUID patientId = authorize(request, id, false).patientIdentityId();
+        String fullName = profiles.findByIdentityUserId(patientId)
+                .map(PatientProfile::getFullName)
+                .filter(name -> !name.isBlank())
+                .or(() -> patientIdentities.fetchPatientIdentity(patientId)
+                        .map(IdentityVerificationClient.IdentityUserSummary::fullName))
+                .orElse(null);
+        return new PatientName(fullName);
     }
 
     @PutMapping
@@ -57,7 +80,7 @@ public class VisitSymptomsController {
         return new Symptoms(notes);
     }
 
-    private void authorize(HttpServletRequest request, UUID id, boolean writing) {
+    private AppointmentSummary authorize(HttpServletRequest request, UUID id, boolean writing) {
         var user = identities.resolve(request);
         var appointment = clinical.verifyAppointment(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
@@ -70,5 +93,6 @@ public class VisitSymptomsController {
         if (writing && !java.util.List.of("ACCEPTED", "CHECKED_IN", "IN_QUEUE").contains(appointment.status())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Visit must be approved and open");
         }
+        return appointment;
     }
 }
