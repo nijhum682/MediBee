@@ -1,0 +1,624 @@
+openapi: 3.0.3
+info:
+  title: MediBee Patient & Medical API
+  version: 0.2.0
+  description: Patient profile and clinical history endpoints owned by patient-medical-service.
+servers:
+  - url: http://localhost:8080
+paths:
+  /api/v1/medical/patients/me:
+    get:
+      summary: Get authenticated patient's own profile
+      responses:
+        '200':
+          description: Patient profile found
+        '401':
+          description: Authentication required
+        '403':
+          description: Non-patient role forbidden
+  /api/v1/medical/appointments/{appointmentId}/vitals:
+    put:
+      summary: Record or update vital signs for an authorized visit (assigned assistant only)
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Vital signs saved
+        '400':
+          description: Validation error or invalid BP range
+        '403':
+          description: Non-assistant or unassigned assistant forbidden
+    get:
+      summary: Get vital signs for an appointment (treating doctor, assigned assistant, or own patient)
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Vital signs returned
+        '403':
+          description: Unauthorized clinical access
+  /api/v1/medical/patients/{patientIdentityId}/vitals:
+    get:
+      summary: List vital signs for a patient (filtered by clinical authorization)
+      parameters:
+        - in: path
+          name: patientIdentityId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Vital signs list returned
+        '403':
+          description: Access denied
+  /api/v1/medical/appointments/{appointmentId}/prescription:
+    put:
+      summary: Issue or update an electronic prescription (treating doctor only)
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Prescription issued
+        '400':
+          description: Validation error or cancelled appointment
+        '403':
+          description: Non-doctor or non-treating doctor forbidden
+    get:
+      summary: Get prescription by appointment ID
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Prescription returned
+        '403':
+          description: Unauthorized access
+        '404':
+          description: Prescription not found
+  /api/v1/medical/prescriptions/{prescriptionId}:
+    get:
+      summary: Get prescription by prescription ID (own patient or treating doctor)
+      parameters:
+        - in: path
+          name: prescriptionId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Prescription returned
+        '403':
+          description: Unauthorized access
+  /api/v1/medical/prescriptions/{prescriptionId}/pdf:
+    get:
+      summary: Download authorized prescription as PDF
+      parameters:
+        - in: path
+          name: prescriptionId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: PDF document stream
+        '403':
+          description: Unauthorized access
+  /api/v1/medical/patients/{patientIdentityId}/prescriptions:
+    get:
+      summary: List prescriptions for a patient (patient isolation enforced)
+      parameters:
+        - in: path
+          name: patientIdentityId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Prescription list returned
+        '403':
+          description: Access denied
+  /api/v1/medical/appointments/{appointmentId}/consultation:
+    put:
+      summary: Create or update consultation record for an appointment (treating doctor only)
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Consultation record saved
+        '400':
+          description: Validation error or cancelled appointment
+        '403':
+          description: Non-doctor or non-treating doctor forbidden
+        '404':
+          description: Appointment not found
+    get:
+      summary: Get consultation record for an appointment (treating doctor or own patient)
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Consultation record returned
+        '403':
+          description: Unauthorized clinical access
+        '404':
+          description: Consultation not found
+  /api/v1/medical/patients/{patientIdentityId}/consultations:
+    get:
+      summary: List consultation records for a patient (enforces patient isolation)
+      parameters:
+        - in: path
+          name: patientIdentityId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Consultation records returned
+        '403':
+          description: Access denied
+  /api/v1/medical/assistant/prompts:
+    get:
+      summary: Get hospital assistant disclaimer and suggested FAQ prompts
+      responses:
+        '200':
+          description: Prompts and disclaimer returned
+  /api/v1/medical/assistant/ask:
+    post:
+      summary: Ask the hospital FAQ and appointment guidance assistant (no diagnosis or prescriptions)
+      responses:
+        '200':
+          description: Assistant response returned with general-information disclaimer
+        '400':
+          description: Invalid or blank question
+        '404':
+          description: Profile not created yet
+    put:
+      summary: Create or update authenticated patient's own profile
+      responses:
+        '200':
+          description: Patient profile created or updated
+        '400':
+          description: Validation error or invalid identity
+        '401':
+          description: Authentication required
+        '403':
+          description: Non-patient role forbidden
+  /api/v1/medical/appointments/{appointmentId}/vitals:
+    put:
+      summary: Record or update vital signs for an authorized visit (assigned assistant only)
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Vital signs saved
+        '400':
+          description: Validation error or invalid BP range
+        '403':
+          description: Non-assistant or unassigned assistant forbidden
+    get:
+      summary: Get vital signs for an appointment (treating doctor, assigned assistant, or own patient)
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Vital signs returned
+        '403':
+          description: Unauthorized clinical access
+  /api/v1/medical/patients/{patientIdentityId}/vitals:
+    get:
+      summary: List vital signs for a patient (filtered by clinical authorization)
+      parameters:
+        - in: path
+          name: patientIdentityId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Vital signs list returned
+        '403':
+          description: Access denied
+  /api/v1/medical/appointments/{appointmentId}/prescription:
+    put:
+      summary: Issue or update an electronic prescription (treating doctor only)
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Prescription issued
+        '400':
+          description: Validation error or cancelled appointment
+        '403':
+          description: Non-doctor or non-treating doctor forbidden
+    get:
+      summary: Get prescription by appointment ID
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Prescription returned
+        '403':
+          description: Unauthorized access
+        '404':
+          description: Prescription not found
+  /api/v1/medical/prescriptions/{prescriptionId}:
+    get:
+      summary: Get prescription by prescription ID (own patient or treating doctor)
+      parameters:
+        - in: path
+          name: prescriptionId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Prescription returned
+        '403':
+          description: Unauthorized access
+  /api/v1/medical/prescriptions/{prescriptionId}/pdf:
+    get:
+      summary: Download authorized prescription as PDF
+      parameters:
+        - in: path
+          name: prescriptionId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: PDF document stream
+        '403':
+          description: Unauthorized access
+  /api/v1/medical/patients/{patientIdentityId}/prescriptions:
+    get:
+      summary: List prescriptions for a patient (patient isolation enforced)
+      parameters:
+        - in: path
+          name: patientIdentityId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Prescription list returned
+        '403':
+          description: Access denied
+  /api/v1/medical/appointments/{appointmentId}/consultation:
+    put:
+      summary: Create or update consultation record for an appointment (treating doctor only)
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Consultation record saved
+        '400':
+          description: Validation error or cancelled appointment
+        '403':
+          description: Non-doctor or non-treating doctor forbidden
+        '404':
+          description: Appointment not found
+    get:
+      summary: Get consultation record for an appointment (treating doctor or own patient)
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Consultation record returned
+        '403':
+          description: Unauthorized clinical access
+        '404':
+          description: Consultation not found
+  /api/v1/medical/patients/{patientIdentityId}/consultations:
+    get:
+      summary: List consultation records for a patient (enforces patient isolation)
+      parameters:
+        - in: path
+          name: patientIdentityId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Consultation records returned
+        '403':
+          description: Access denied
+  /api/v1/medical/assistant/prompts:
+    get:
+      summary: Get hospital assistant disclaimer and suggested FAQ prompts
+      responses:
+        '200':
+          description: Prompts and disclaimer returned
+  /api/v1/medical/assistant/ask:
+    post:
+      summary: Ask the hospital FAQ and appointment guidance assistant (no diagnosis or prescriptions)
+      responses:
+        '200':
+          description: Assistant response returned with general-information disclaimer
+        '400':
+          description: Invalid or blank question
+  /api/v1/medical/patients/{identityUserId}:
+    get:
+      summary: Get patient profile by Identity user ID (patients can only read their own)
+      parameters:
+        - in: path
+          name: identityUserId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Patient profile found
+        '401':
+          description: Authentication required
+        '403':
+          description: Patient attempting to access another patient's profile
+        '404':
+          description: Profile not found
+  /api/v1/medical/patients/me/history:
+    get:
+      summary: Get authenticated patient's profile and clinical history summary
+      responses:
+        '200':
+          description: Patient history summary returned
+        '401':
+          description: Authentication required
+        '403':
+          description: Non-patient role forbidden
+  /api/v1/medical/appointments/{appointmentId}/vitals:
+    put:
+      summary: Record or update vital signs for an authorized visit (assigned assistant only)
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Vital signs saved
+        '400':
+          description: Validation error or invalid BP range
+        '403':
+          description: Non-assistant or unassigned assistant forbidden
+    get:
+      summary: Get vital signs for an appointment (treating doctor, assigned assistant, or own patient)
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Vital signs returned
+        '403':
+          description: Unauthorized clinical access
+  /api/v1/medical/patients/{patientIdentityId}/vitals:
+    get:
+      summary: List vital signs for a patient (filtered by clinical authorization)
+      parameters:
+        - in: path
+          name: patientIdentityId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Vital signs list returned
+        '403':
+          description: Access denied
+  /api/v1/medical/appointments/{appointmentId}/prescription:
+    put:
+      summary: Issue or update an electronic prescription (treating doctor only)
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Prescription issued
+        '400':
+          description: Validation error or cancelled appointment
+        '403':
+          description: Non-doctor or non-treating doctor forbidden
+    get:
+      summary: Get prescription by appointment ID
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Prescription returned
+        '403':
+          description: Unauthorized access
+        '404':
+          description: Prescription not found
+  /api/v1/medical/prescriptions/{prescriptionId}:
+    get:
+      summary: Get prescription by prescription ID (own patient or treating doctor)
+      parameters:
+        - in: path
+          name: prescriptionId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Prescription returned
+        '403':
+          description: Unauthorized access
+  /api/v1/medical/prescriptions/{prescriptionId}/pdf:
+    get:
+      summary: Download authorized prescription as PDF
+      parameters:
+        - in: path
+          name: prescriptionId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: PDF document stream
+        '403':
+          description: Unauthorized access
+  /api/v1/medical/patients/{patientIdentityId}/prescriptions:
+    get:
+      summary: List prescriptions for a patient (patient isolation enforced)
+      parameters:
+        - in: path
+          name: patientIdentityId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Prescription list returned
+        '403':
+          description: Access denied
+  /api/v1/medical/appointments/{appointmentId}/consultation:
+    put:
+      summary: Create or update consultation record for an appointment (treating doctor only)
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Consultation record saved
+        '400':
+          description: Validation error or cancelled appointment
+        '403':
+          description: Non-doctor or non-treating doctor forbidden
+        '404':
+          description: Appointment not found
+    get:
+      summary: Get consultation record for an appointment (treating doctor or own patient)
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Consultation record returned
+        '403':
+          description: Unauthorized clinical access
+        '404':
+          description: Consultation not found
+  /api/v1/medical/patients/{patientIdentityId}/consultations:
+    get:
+      summary: List consultation records for a patient (enforces patient isolation)
+      parameters:
+        - in: path
+          name: patientIdentityId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Consultation records returned
+        '403':
+          description: Access denied
+  /api/v1/medical/assistant/prompts:
+    get:
+      summary: Get hospital assistant disclaimer and suggested FAQ prompts
+      responses:
+        '200':
+          description: Prompts and disclaimer returned
+  /api/v1/medical/assistant/ask:
+    post:
+      summary: Ask the hospital FAQ and appointment guidance assistant (no diagnosis or prescriptions)
+      responses:
+        '200':
+          description: Assistant response returned with general-information disclaimer
+        '400':
+          description: Invalid or blank question
