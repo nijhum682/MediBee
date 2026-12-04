@@ -1,8 +1,7 @@
 package com.medibee.webapp;
 import com.medibee.webapp.auth.AuthenticatedUser;
-import java.time.Duration;
+import com.medibee.webapp.common.GatewayRestClientFactory;
 import java.util.*;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -10,13 +9,11 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.client.RestClient;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
 @Controller
 public class PageController {
  private final RestClient client;
- public PageController(@Value("${medibee.gateway-url}") String url) {
-  var factory=new JdkClientHttpRequestFactory(java.net.http.HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build());
-  factory.setReadTimeout(Duration.ofSeconds(3)); client=RestClient.builder().baseUrl(url).requestFactory(factory).build();
+ public PageController(GatewayRestClientFactory clientFactory) {
+  this.client = clientFactory.createClient();
  }
  @GetMapping("/") String home(){ return "public/home"; }
  @GetMapping("/about") String about(){ return "public/about"; }

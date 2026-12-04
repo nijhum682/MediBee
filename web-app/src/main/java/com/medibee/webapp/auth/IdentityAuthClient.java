@@ -1,14 +1,10 @@
 package com.medibee.webapp.auth;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.time.Duration;
+import com.medibee.webapp.common.GatewayRestClientFactory;
 import java.util.Map;
 import java.util.UUID;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.stereotype.Component;
@@ -20,15 +16,15 @@ public class IdentityAuthClient {
 
     private final RestClient restClient;
     private final ObjectMapper objectMapper;
+    private final ProtectedSummaryGateway protectedSummaryGateway;
 
     public IdentityAuthClient(
-            @Value("${medibee.gateway-url}") String gatewayUrl,
-            ObjectMapper objectMapper) {
-        var factory = new JdkClientHttpRequestFactory(
-                java.net.http.HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build());
-        factory.setReadTimeout(Duration.ofSeconds(3));
-        this.restClient = RestClient.builder().baseUrl(gatewayUrl).requestFactory(factory).build();
+            GatewayRestClientFactory clientFactory,
+            ObjectMapper objectMapper,
+            ProtectedSummaryGateway protectedSummaryGateway) {
+        this.restClient = clientFactory.createClient();
         this.objectMapper = objectMapper;
+        this.protectedSummaryGateway = protectedSummaryGateway;
     }
 
     public AuthenticatedUser login(String email, String password) {
@@ -70,19 +66,7 @@ public class IdentityAuthClient {
     }
 
     public Map<String, Object> fetchProtectedSummary(String path, String accessToken) {
-        if (accessToken == null || accessToken.isBlank()) {
-            return Map.of();
-        }
-        try {
-            Map<String, Object> body = restClient.get()
-                    .uri(path)
-                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
-                    .retrieve()
-                    .body(new ParameterizedTypeReference<>() {});
-            return body != null ? body : Map.of();
-        } catch (Exception ex) {
-            return Map.of("status", "UNAVAILABLE");
-        }
+        return protectedSummaryGateway.fetchProtectedSummary(path, accessToken);
     }
 
     private ApiErrorBody parseErrorBody(String body) {
