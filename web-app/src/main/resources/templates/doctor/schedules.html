@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Schedule Management')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="admin-main">
+    <section class="admin-header">
+        <div>
+            <div class="eyebrow">DOCTOR SCHEDULE MANAGEMENT</div>
+            <h1>Weekly Consultation Hours</h1>
+            <p th:text="${profile.fullName()} + ' · ' + (${profile.departmentName()} != null ? ${profile.departmentName()} : 'No department assigned')">Doctor</p>
+        </div>
+        <div class="admin-header-actions">
+            <a class="outline btn-sm" href="/doctor/dashboard">← Dashboard</a>
+            <a class="outline btn-sm" href="/doctor/profile">Edit Profile</a>
+            <a class="button btn-sm" th:href="@{/doctors/{id}(id=${profile.doctorId()})}" th:if="${profile.published() and profile.status() == 'ACTIVE'}">View Public Profile →</a>
+        </div>
+    </section>
+
+    <div class="alert-success" role="status" th:if="${successMessage != null}" th:text="${successMessage}"></div>
+    <div class="alert-error" role="alert" th:if="${errorMessage != null}" th:text="${errorMessage}"></div>
+
+    <section class="admin-split">
+        <article class="panel admin-panel">
+            <div class="panel-head">
+                <div>
+                    <h2>Configured Schedule Slots</h2>
+                    <p class="muted">Active slots are visible to patients and exposed for appointment booking.</p>
+                </div>
+            </div>
+
+            <div class="empty-state" th:if="${#lists.isEmpty(profile.schedules())}">
+                <strong>No schedule slots configured</strong>
+                <p class="muted">Use the form on the right to add your weekly consultation hours.</p>
+            </div>
+
+            <div class="table-wrap" th:if="${!#lists.isEmpty(profile.schedules())}">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Day</th>
+                        <th>Time</th>
+                        <th>Slot / Cap</th>
+                        <th>Room</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="slot : ${profile.schedules()}">
+                        <td><strong th:text="${slot.dayOfWeek()}">MONDAY</strong></td>
+                        <td th:text="${slot.startTime()} + ' – ' + ${slot.endTime()}">09:00 – 13:00</td>
+                        <td th:text="${slot.slotDurationMinutes()} + 'm / ' + ${slot.maxPatients()} + ' pts'">20m / 12 pts</td>
+                        <td th:text="${slot.room() != null ? slot.room() : 'Default'}">Room 204</td>
+                        <td>
+                            <span class="status-pill" th:classappend="${slot.active()} ? 'status-active' : 'status-suspended'"
+                                  th:text="${slot.active()} ? 'ACTIVE' : 'PAUSED'">ACTIVE</span>
+                        </td>
+                        <td>
+                            <div class="inline-actions">
+                                <form th:action="@{/doctor/schedules/{slotId}/toggle(slotId=${slot.id()})}" method="post">
+                                    <button type="submit" class="outline btn-sm" th:text="${slot.active()} ? 'Pause' : 'Activate'">Pause</button>
+                                </form>
+                                <form th:action="@{/doctor/schedules/{slotId}/delete(slotId=${slot.id()})}" method="post">
+                                    <button type="submit" class="outline btn-sm danger-btn">Delete</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </article>
+
+        <article class="panel admin-panel">
+            <h2>Add Consultation Slot</h2>
+            <p class="muted">Active slots on the same day cannot overlap.</p>
+
+            <form th:action="@{/doctor/schedules}" th:object="${scheduleForm}" method="post" novalidate>
+                <label>
+                    Day of week
+                    <select th:field="*{dayOfWeek}">
+                        <option th:each="day : ${daysOfWeek}" th:value="${day}" th:text="${day}">MONDAY</option>
+                    </select>
+                </label>
+
+                <div class="form-row">
+                    <label>
+                        Start time
+                        <input type="time" th:field="*{startTime}" required>
+                        <span class="field-error" th:if="${#fields.hasErrors('startTime')}" th:errors="*{startTime}"></span>
+                    </label>
+                    <label>
+                        End time
+                        <input type="time" th:field="*{endTime}" required>
+                        <span class="field-error" th:if="${#fields.hasErrors('endTime')}" th:errors="*{endTime}"></span>
+                    </label>
+                </div>
+
+                <div class="form-row">
+                    <label>
+                        Slot duration (min)
+                        <input type="number" min="5" max="180" th:field="*{slotDurationMinutes}" required>
+                        <span class="field-error" th:if="${#fields.hasErrors('slotDurationMinutes')}" th:errors="*{slotDurationMinutes}"></span>
+                    </label>
+                    <label>
+                        Max patients
+                        <input type="number" min="1" max="200" th:field="*{maxPatients}" required>
+                        <span class="field-error" th:if="${#fields.hasErrors('maxPatients')}" th:errors="*{maxPatients}"></span>
+                    </label>
+                </div>
+
+                <label>
+                    Room (optional)
+                    <input type="text" th:field="*{room}" placeholder="Room 204">
+                    <span class="field-error" th:if="${#fields.hasErrors('room')}" th:errors="*{room}"></span>
+                </label>
+
+                <button type="submit" class="button submit-full">Add Schedule Slot</button>
+            </form>
+        </article>
+    </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
