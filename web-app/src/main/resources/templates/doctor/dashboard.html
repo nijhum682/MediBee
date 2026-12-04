@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Doctor Workspace')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+    <div class="page-heading">
+        <h1>Doctor Workspace</h1>
+        <p class="doctor-assistant-name" th:if="${assignment != null}" th:text="|Assistant · ${assignment.assistantName()}|"></p>
+    </div>
+    <section class="panel">
+        <h2>Today's Appointments</h2>
+        <p class="muted" th:if="${#lists.isEmpty(upcomingAppointments)}">No upcoming patients today.</p>
+        <div class="assistant-request" th:each="appt : ${upcomingAppointments}">
+            <strong th:text="${patientNames[appt.patientId()] ?: appt.bookingReference()}">Patient name</strong>
+            <a class="outline" th:href="@{/doctor/prescriptions(appointmentId=${appt.appointmentId()})}">View Details</a>
+        </div>
+    </section>
+
+    <section class="panel" style="margin-top: 1.5rem;">
+        <h2>Previous History (Completed Visits)</h2>
+
+        <p class="muted" th:if="${#lists.isEmpty(previousHistory)}" style="margin-top:1rem;">
+            No completed consultation visits recorded yet.
+        </p>
+
+        <div class="table-wrap" th:if="${!#lists.isEmpty(previousHistory)}" style="margin-top:1rem;">
+            <table class="doctor-history-table">
+                <thead>
+                <tr>
+                    <th scope="col">Patient Name</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Details</th>
+                    <th scope="col">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="visit : ${previousHistory}">
+                    <td th:text="${patientNames[visit.patientIdentityId()] ?: 'Name unavailable'}">Patient name</td>
+                    <td><span class="badge" th:text="${visit.visitStatus()}">COMPLETED</span></td>
+                    <td>
+                        <a class="outline"
+                           th:href="@{/doctor/consultations(appointmentId=${visit.appointmentId()},patientId=${visit.patientIdentityId()})}">
+                            Consultation
+                        </a>
+                    </td>
+                    <td>
+                        <a class="button"
+                           th:if="${visit.prescriptionId() != null}"
+                           th:href="@{/doctor/prescriptions(appointmentId=${visit.appointmentId()})}">
+                            Open Prescription
+                        </a>
+                        <a class="outline"
+                           th:if="${visit.prescriptionId() == null}"
+                           th:href="@{/doctor/prescriptions(appointmentId=${visit.appointmentId()})}">
+                            Issue Prescription
+                        </a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
