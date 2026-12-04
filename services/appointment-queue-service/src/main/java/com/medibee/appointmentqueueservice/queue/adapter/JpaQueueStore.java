@@ -87,7 +87,7 @@ public class JpaQueueStore implements QueueStore {
             throw new SlotConflictException("Serial already issued for this appointment");
         }
         appointmentStore.transitionQueueStatus(
-                appointment.id(), AppointmentStatus.CHECKED_IN, AppointmentStatus.IN_QUEUE, now);
+                appointment.id(), appointment.status(), AppointmentStatus.IN_QUEUE, now);
 
         QueueSessionEntity sessionRef = getOrCreateEntity(doctorId, date, actor, now);
         QueueSessionEntity lockedSession = sessionRepository.findByIdForUpdate(sessionRef.getId())
@@ -136,6 +136,12 @@ public class JpaQueueStore implements QueueStore {
     @Transactional(readOnly = true)
     public Optional<QueueEntryDto> findEntryById(UUID entryId) {
         return entryRepository.findById(entryId).map(this::toEntryDto);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<QueueEntryDto> findEntryByAppointmentId(UUID appointmentId) {
+        return entryRepository.findByAppointmentId(appointmentId).map(this::toEntryDto);
     }
 
     @Override

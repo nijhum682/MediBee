@@ -33,6 +33,8 @@ public interface QueueStore {
 
     Optional<QueueEntryDto> findEntryById(UUID entryId);
 
+    Optional<QueueEntryDto> findEntryByAppointmentId(UUID appointmentId);
+
     QueueEntryDto markServing(UUID sessionId, UUID entryId, CallerPrincipal actor, Instant now);
 
     QueueEntryDto skipEntry(UUID entryId, String reason, CallerPrincipal actor, Instant now);

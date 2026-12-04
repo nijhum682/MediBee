@@ -81,7 +81,7 @@ public class InMemoryQueueStore implements QueueStore {
                 throw new SlotConflictException("Serial already issued for this appointment");
             }
             appointmentStore.transitionQueueStatus(
-                    appointment.id(), AppointmentStatus.CHECKED_IN, AppointmentStatus.IN_QUEUE, now);
+                    appointment.id(), appointment.status(), AppointmentStatus.IN_QUEUE, now);
 
             QueueSessionRecord session = getOrCreateInternal(doctorId, date, actor, now);
             int serialNumber = session.nextSerial();
@@ -138,6 +138,12 @@ public class InMemoryQueueStore implements QueueStore {
     @Override
     public Optional<QueueEntryDto> findEntryById(UUID entryId) {
         return Optional.ofNullable(entriesById.get(entryId));
+    }
+
+    @Override
+    public Optional<QueueEntryDto> findEntryByAppointmentId(UUID appointmentId) {
+        UUID entryId = entryIdByAppointment.get(appointmentId);
+        return entryId == null ? Optional.empty() : Optional.ofNullable(entriesById.get(entryId));
     }
 
     @Override
