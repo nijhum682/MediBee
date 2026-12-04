@@ -75,7 +75,7 @@ class StaffRegistrationPageTests {
     @Test
     void unauthenticatedAndPendingStaffCannotAccessStaffDashboard() throws Exception {
         mvc.perform(get("/staff/dashboard"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().is3xxRedirection());
     }
 
     @Test

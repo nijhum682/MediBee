@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${profile.fullName()} + ' · Directory') }"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="admin-main">
+    <section class="admin-header">
+        <div>
+            <div class="eyebrow">ADMIN DIRECTORY MANAGEMENT</div>
+            <h1 th:text="${profile.fullName()}">Dr. Name</h1>
+            <p th:text="${profile.email()} + ' · BMDC: ' + ${profile.bmdcNumber()} + ' · Account Status: ' + ${profile.status()}">Info</p>
+        </div>
+        <div class="admin-header-actions">
+            <a class="outline btn-sm" href="/admin/doctors">← All Doctors</a>
+            <a class="outline btn-sm" th:href="@{/admin/staff/{id}(id=${profile.doctorId()})}">Approval &amp; Status</a>
+            <a class="button btn-sm" th:href="@{/doctors/{id}(id=${profile.doctorId()})}" th:if="${profile.published() and profile.status() == 'ACTIVE'}">Public Profile →</a>
+        </div>
+    </section>
+
+    <div class="alert-success" role="status" th:if="${successMessage != null}" th:text="${successMessage}"></div>
+    <div class="alert-error" role="alert" th:if="${errorMessage != null}" th:text="${errorMessage}"></div>
+
+    <section class="admin-split">
+        <article class="panel admin-panel">
+            <h2>Profile &amp; Department Assignment</h2>
+            <p class="muted">Pending or suspended doctors remain hidden publicly even if published is checked.</p>
+
+            <form th:action="@{/admin/doctors/{id}/profile(id=${profile.doctorId()})}" th:object="${profileForm}" method="post" novalidate>
+                <div class="form-row">
+                    <label>
+                        Department
+                        <select th:field="*{departmentId}">
+                            <option value="">-- Unassigned --</option>
+                            <option th:each="dept : ${departments}"
+                                    th:value="${dept.id()}"
+                                    th:text="${dept.name()}">Department</option>
+                        </select>
+                    </label>
+                    <label>
+                        Specialization
+                        <input type="text" th:field="*{specialization}">
+                    </label>
+                </div>
+
+                <div class="form-row">
+                    <label>
+                        Title
+                        <input type="text" th:field="*{title}">
+                    </label>
+                    <label>
+                        Qualifications
+                        <input type="text" th:field="*{qualifications}">
+                    </label>
+                </div>
+
+                <div class="form-row">
+                    <label>
+                        Experience (years)
+                        <input type="number" min="0" max="80" th:field="*{experienceYears}">
+                    </label>
+                    <label>
+                        Consultation Fee (BDT)
+                        <input type="number" min="0" max="100000" th:field="*{consultationFee}">
+                    </label>
+                </div>
+
+                <label>
+                    Consultation Room
+                    <input type="text" th:field="*{consultationRoom}">
+                </label>
+
+                <label>
+                    Bio
+                    <textarea rows="3" th:field="*{bio}"></textarea>
+                </label>
+
+                <label class="checkbox-row">
+                    <input type="checkbox" th:field="*{published}">
+                    <span>Published in public doctor directory (when ACTIVE)</span>
+                </label>
+
+                <button type="submit" class="button submit-full">Save Doctor Profile</button>
+            </form>
+        </article>
+
+        <div class="admin-side-stack">
+            <article class="panel admin-panel">
+                <h2>Add Schedule Slot</h2>
+                <form th:action="@{/admin/doctors/{id}/schedules(id=${profile.doctorId()})}" th:object="${scheduleForm}" method="post" novalidate>
+                    <label>
+                        Day of week
+                        <select th:field="*{dayOfWeek}">
+                            <option th:each="day : ${daysOfWeek}" th:value="${day}" th:text="${day}">MONDAY</option>
+                        </select>
+                    </label>
+                    <div class="form-row">
+                        <label>
+                            Start time
+                            <input type="time" th:field="*{startTime}" required>
+                        </label>
+                        <label>
+                            End time
+                            <input type="time" th:field="*{endTime}" required>
+                        </label>
+                    </div>
+                    <div class="form-row">
+                        <label>
+                            Slot duration (min)
+                            <input type="number" min="5" max="180" th:field="*{slotDurationMinutes}" required>
+                        </label>
+                        <label>
+                            Max patients
+                            <input type="number" min="1" max="200" th:field="*{maxPatients}" required>
+                        </label>
+                    </div>
+                    <label>
+                        Room (optional)
+                        <input type="text" th:field="*{room}">
+                    </label>
+                    <button type="submit" class="button submit-full">Add Slot</button>
+                </form>
+            </article>
+
+            <article class="panel admin-panel">
+                <h2>Current Schedule Slots</h2>
+                <div class="empty-state" th:if="${#lists.isEmpty(profile.schedules())}">
+                    <p class="muted">No schedule slots configured yet.</p>
+                </div>
+                <ul class="audit-list" th:if="${!#lists.isEmpty(profile.schedules())}">
+                    <li class="audit-item" th:each="slot : ${profile.schedules()}">
+                        <div class="audit-top">
+                            <strong th:text="${slot.dayOfWeek()} + ' · ' + ${slot.startTime()} + '–' + ${slot.endTime()}">MON 09:00–13:00</strong>
+                            <span class="status-pill" th:classappend="${slot.active()} ? 'status-active' : 'status-suspended'"
+                                  th:text="${slot.active()} ? 'ACTIVE' : 'PAUSED'">ACTIVE</span>
+                        </div>
+                        <small class="muted" th:text="${slot.slotDurationMinutes()} + ' min · max ' + ${slot.maxPatients()} + ' pts' + (${slot.room()} != null ? ' · ' + ${slot.room()} : '')">Details</small>
+                        <div class="inline-actions" style="margin-top:8px">
+                            <form th:action="@{/admin/doctors/{id}/schedules/{slotId}/toggle(id=${profile.doctorId()},slotId=${slot.id()})}" method="post">
+                                <button type="submit" class="outline btn-sm" th:text="${slot.active()} ? 'Pause' : 'Activate'">Pause</button>
+                            </form>
+                            <form th:action="@{/admin/doctors/{id}/schedules/{slotId}/delete(id=${profile.doctorId()},slotId=${slot.id()})}" method="post">
+                                <button type="submit" class="outline btn-sm danger-btn">Delete</button>
+                            </form>
+                        </div>
+                    </li>
+                </ul>
+            </article>
+        </div>
+    </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
