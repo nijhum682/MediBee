@@ -1,6 +1,8 @@
 package com.medibee.webapp.auth;
 
+import com.medibee.webapp.admin.AdminStaffClient;
 import jakarta.servlet.http.HttpServletResponse;
+import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -12,9 +14,13 @@ import org.springframework.web.bind.annotation.GetMapping;
 public class DashboardController {
 
     private final IdentityAuthClient identityAuthClient;
+    private final AdminStaffClient adminStaffClient;
 
-    public DashboardController(IdentityAuthClient identityAuthClient) {
+    public DashboardController(
+            IdentityAuthClient identityAuthClient,
+            AdminStaffClient adminStaffClient) {
         this.identityAuthClient = identityAuthClient;
+        this.adminStaffClient = adminStaffClient;
     }
 
     @GetMapping("/patient/dashboard")
@@ -49,12 +55,19 @@ public class DashboardController {
 
     @GetMapping("/admin/dashboard")
     public String adminDashboard(@AuthenticationPrincipal AuthenticatedUser user, Model model) {
-        return renderDashboard(
-                model,
-                user,
-                "Hospital Administration",
-                "Review staff registrations, account statuses, and clinic operations.",
-                "/api/v1/identity/admin/overview");
+        String token = user != null ? user.accessToken() : null;
+        Map<String, Object> summary = user != null
+                ? identityAuthClient.fetchProtectedSummary("/api/v1/identity/admin/overview", token)
+                : Map.of();
+        AdminStaffClient.StaffListView pendingStaff = adminStaffClient.listStaff(token, "PENDING", null);
+        List<AdminStaffClient.AuditLogView> recentLogs = adminStaffClient.listAuditLogs(token);
+
+        model.addAttribute("dashboardHeading", "Hospital Administration");
+        model.addAttribute("dashboardSubtitle", "Review staff applications, manage account statuses, and audit decisions.");
+        model.addAttribute("serviceSummary", summary);
+        model.addAttribute("pendingStaff", pendingStaff);
+        model.addAttribute("recentLogs", recentLogs.size() > 5 ? recentLogs.subList(0, 5) : recentLogs);
+        return "admin/dashboard";
     }
 
     @GetMapping("/access-denied")
