@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Appointment request')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+    <section class="page-heading">
+        <h1>Appointment Request</h1>
+    </section>
+
+    <section th:if="${authRequired == true}" class="availability-alert" role="alert">
+        <h2>Sign in required</h2>
+        <p>Please sign in as the booking patient to view confirmation details.</p>
+        <a class="button" href="/login">Go to Login</a>
+    </section>
+
+    <section th:if="${errorMessage != null}" class="availability-alert" role="alert">
+        <h2>Confirmation unavailable</h2>
+        <p th:text="${errorMessage}">Error</p>
+        <div class="booking-actions">
+            <a class="outline" href="/appointments/my">My Appointments</a>
+        </div>
+    </section>
+
+    <section th:if="${appointment != null}" class="panel confirmation-card">
+        <div class="availability-meta">
+            <div>
+                <span class="badge" data-appointment-status role="status"
+                      th:attr="data-status-url=@{/appointments/{id}/track/status(id=${appointment.appointmentId})}"
+                      th:text="${appointment.status == 'BOOKED' ? 'Awaiting assistant approval' : (appointment.status == 'REJECTED' ? 'Request declined' : #strings.replace(appointment.status, '_', ' '))}">Awaiting assistant approval</span>
+                <h2 th:text="${appointment.bookingReference}">MB-20261202-A1B2C3</h2>
+                <p class="muted">Booking reference</p>
+            </div>
+        </div>
+
+        <dl class="confirmation-details">
+            <div>
+                <dt>Doctor</dt>
+                <dd th:text="${appointment.doctorName + ' (' + appointment.department + ')'}">Doctor</dd>
+            </div>
+            <div>
+                <dt>Date</dt>
+                <dd th:text="${appointment.date}">2026-12-02</dd>
+            </div>
+            <div>
+                <dt>Time Slot</dt>
+                <dd th:text="${appointment.startTime == null ? 'Assigned after approval' : appointment.startTime + ' – ' + appointment.endTime + ' (' + appointment.timeZone + ')'}">09:45 – 10:00</dd>
+            </div>
+            <div th:if="${appointment.reason != null}">
+                <dt>Reason</dt>
+                <dd th:text="${appointment.reason}">Consultation</dd>
+            </div>
+        </dl>
+
+        <dl class="patient-queue-numbers">
+            <div><dt>Your serial</dt><dd id="request-serial">—</dd></div>
+            <div><dt>Now serving</dt><dd id="request-serving">—</dd></div>
+        </dl>
+        <div class="booking-actions">
+            <a class="button" th:href="@{/patient/dashboard}">Patient Dashboard</a>
+            <a class="outline" th:href="@{/appointments/book}">Book Appointment</a>
+        </div>
+    </section>
+</main>
+<script>
+    const status = document.querySelector('[data-appointment-status]');
+    if (status) {
+        const labels = {
+            BOOKED: 'Awaiting assistant approval', ACCEPTED: 'Approved · Serial pending',
+            REJECTED: 'Request declined', CHECKED_IN: 'Checked in · Serial pending',
+            IN_QUEUE: 'In queue', COMPLETED: 'Completed', CANCELLED: 'Cancelled', NO_SHOW: 'No show'
+        };
+        async function refreshRequest() {
+            try {
+                const response = await fetch(status.dataset.statusUrl, {cache: 'no-store'});
+                if (!response.ok) throw new Error('Status unavailable');
+                const request = await response.json();
+                status.textContent = labels[request.appointmentStatus] ?? request.appointmentStatus;
+                document.getElementById('request-serial').textContent = request.ownSerial ?? '—';
+                document.getElementById('request-serving').textContent = request.nowServingSerial ?? '—';
+                if (['REJECTED', 'COMPLETED', 'CANCELLED', 'NO_SHOW'].includes(request.appointmentStatus)) return;
+            } catch {
+                status.textContent = 'Status temporarily unavailable';
+            }
+            setTimeout(refreshRequest, 10000);
+        }
+        refreshRequest();
+    }
+</script>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

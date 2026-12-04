@@ -1,0 +1,177 @@
+openapi: 3.0.3
+info:
+  title: MediBee Patient Check-In API
+  version: 0.4.0
+  description: >
+    Contract for feature/patient-check-in (Member 2) and its doctor-assistant assignment
+    dependency from identity-staff-service (Member 1).
+servers:
+  - url: http://localhost:8080
+paths:
+  /api/v1/appointments/check-in/search:
+    get:
+      summary: Search appointments eligible for or pending check-in
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationHeader'
+        - in: query
+          name: date
+          required: false
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: doctorId
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - in: query
+          name: query
+          required: false
+          description: Optional booking reference, appointment UUID, or patient UUID fragment
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Matching appointments sorted by slot time
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CheckInAppointment'
+        '401':
+          description: Missing or invalid authentication
+        '403':
+          description: Caller is not an assigned assistant or authorized staff
+  /api/v1/appointments/{appointmentId}/accept:
+    post:
+      summary: Transition an assigned appointment request from BOOKED to ACCEPTED
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/AuthorizationHeader'
+      responses:
+        '200':
+          description: Appointment request updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckInAppointment'
+        '401':
+          description: Missing or invalid authentication
+        '403':
+          description: Staff member is not authorized for this appointment
+        '404':
+          description: Appointment not found
+        '409':
+          description: Appointment already has a different decision
+  /api/v1/appointments/{appointmentId}/reject:
+    post:
+      summary: Transition an assigned appointment request from BOOKED to REJECTED
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/AuthorizationHeader'
+      responses:
+        '200':
+          description: Appointment request updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckInAppointment'
+        '401':
+          description: Missing or invalid authentication
+        '403':
+          description: Staff member is not authorized for this appointment
+        '404':
+          description: Appointment not found
+        '409':
+          description: Appointment already has a different decision
+  /api/v1/appointments/{appointmentId}/check-in:
+    post:
+      summary: Check in an approved appointment (ACCEPTED -> CHECKED_IN)
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/AuthorizationHeader'
+      responses:
+        '200':
+          description: Appointment checked in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckInAppointment'
+        '401':
+          description: Missing or invalid authentication
+        '403':
+          description: Assistant is not assigned to this doctor or caller lacks staff role
+        '404':
+          description: Appointment not found
+        '409':
+          description: Duplicate check-in or invalid appointment status transition
+  /api/v1/identity/assignments/assistants/{assistantId}:
+    get:
+      summary: Dependency contract owned by Member 1 (identity-staff-service)
+      parameters:
+        - in: path
+          name: assistantId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Active 1-to-1 doctor assignment for the assistant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantAssignmentContract'
+        '404':
+          description: Assistant has no active doctor assignment
+components:
+  parameters:
+    AuthorizationHeader:
+      in: header
+      name: Authorization
+      required: true
+      schema:
+        type: string
+  schemas:
+    CheckInAppointment:
+      type: object
+      required: [appointmentId, bookingReference, doctorId, doctorName, department, patientId, date, startTime, endTime, timeZone, status]
+      properties:
+        appointmentId: { type: string, format: uuid }
+        bookingReference: { type: string }
+        doctorId: { type: string, format: uuid }
+        doctorName: { type: string }
+        department: { type: string }
+        patientId: { type: string, format: uuid }
+        date: { type: string, format: date }
+        startTime: { type: string }
+        endTime: { type: string }
+        timeZone: { type: string }
+        status: { type: string, enum: [BOOKED, ACCEPTED, REJECTED, CHECKED_IN, IN_QUEUE, COMPLETED, CANCELLED, NO_SHOW] }
+        reason: { type: string, nullable: true }
+        checkedInAt: { type: string, format: date-time, nullable: true }
+        checkedInBy: { type: string, format: uuid, nullable: true }
+    AssistantAssignmentContract:
+      type: object
+      required: [assistantId, doctorId, active]
+      properties:
+        assistantId: { type: string, format: uuid }
+        doctorId: { type: string, format: uuid }
+        active: { type: boolean }
