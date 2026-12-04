@@ -118,6 +118,25 @@ public class JpaAppointmentStore implements AppointmentStore {
     }
 
     @Override
+    @Transactional
+    public AppointmentRecord transitionQueueStatus(
+            UUID appointmentId,
+            AppointmentStatus expectedStatus,
+            AppointmentStatus newStatus,
+            Instant updatedAt) {
+        AppointmentEntity entity = appointmentRepository.findById(appointmentId)
+                .orElseThrow(() -> new AppointmentNotFoundException("Appointment not found: " + appointmentId));
+        if (entity.getStatus() != expectedStatus) {
+            throw new SlotConflictException(
+                    "Expected appointment status " + expectedStatus + " but was " + entity.getStatus());
+        }
+        entity.updateStatus(newStatus, updatedAt);
+        AppointmentEntity saved = appointmentRepository.saveAndFlush(entity);
+        DoctorInfo doctorInfo = resolveDoctorInfo(saved.getDoctorId());
+        return toRecord(saved, doctorInfo.name(), doctorInfo.department());
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public List<AppointmentRecord> findForCheckIn(LocalDate date, UUID doctorId, String query) {
         List<AppointmentEntity> rows = doctorId != null

@@ -111,6 +111,11 @@ public class AppointmentEntity {
         this.updatedAt = now;
     }
 
+    public void updateStatus(AppointmentStatus newStatus, Instant now) {
+        this.status = newStatus;
+        this.updatedAt = now;
+    }
+
     public UUID getId() {
         return id;
     }

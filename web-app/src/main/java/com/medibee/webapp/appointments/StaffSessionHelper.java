@@ -2,6 +2,7 @@ package com.medibee.webapp.appointments;
 
 import jakarta.servlet.http.HttpSession;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
@@ -9,7 +10,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Component;
 
 /**
- * Resolves authenticated assistant or admin staff identity for check-in pages.
+ * Resolves authenticated staff and doctor identities for check-in and queue management pages.
  */
 @Component
 public class StaffSessionHelper {
@@ -21,6 +22,9 @@ public class StaffSessionHelper {
     public static final String SESSION_STAFF_ROLE = "MEDIBEE_STAFF_ROLE";
     static final UUID LOCAL_DEMO_ASSISTANT_ID = UUID.fromString("44444444-4444-4444-8444-444444444401");
 
+    private static final Set<String> CHECK_IN_ROLES = Set.of("ASSISTANT", "ADMIN");
+    private static final Set<String> QUEUE_ROLES = Set.of("DOCTOR", "ASSISTANT", "ADMIN");
+
     private final boolean localDemoAuth;
 
     public StaffSessionHelper(@Value("${medibee.web.local-demo-auth:false}") boolean localDemoAuth) {
@@ -28,9 +32,21 @@ public class StaffSessionHelper {
     }
 
     public Optional<StaffPrincipal> resolveStaff(Authentication authentication, HttpSession session) {
+        return resolveWithAllowedRoles(authentication, session, CHECK_IN_ROLES);
+    }
+
+    public Optional<StaffPrincipal> resolveQueueOperator(Authentication authentication, HttpSession session) {
+        return resolveWithAllowedRoles(authentication, session, QUEUE_ROLES);
+    }
+
+    private Optional<StaffPrincipal> resolveWithAllowedRoles(
+            Authentication authentication,
+            HttpSession session,
+            Set<String> allowedRoles) {
+
         if (authentication != null && authentication.isAuthenticated()) {
             Optional<UUID> id = tryParseUuid(authentication.getName());
-            Optional<String> role = extractStaffRole(authentication);
+            Optional<String> role = extractRole(authentication, allowedRoles);
             if (id.isPresent() && role.isPresent()) {
                 return Optional.of(new StaffPrincipal(id.get(), role.get(), false));
             }
@@ -38,8 +54,11 @@ public class StaffSessionHelper {
         if (session != null) {
             Optional<UUID> id = tryParseUuid(String.valueOf(session.getAttribute(SESSION_STAFF_ID)));
             Object rawRole = session.getAttribute(SESSION_STAFF_ROLE);
-            if (id.isPresent() && rawRole instanceof String roleStr && isAllowedRole(roleStr)) {
-                return Optional.of(new StaffPrincipal(id.get(), roleStr.trim().toUpperCase(), false));
+            if (id.isPresent() && rawRole instanceof String roleStr) {
+                String normalized = roleStr.trim().toUpperCase();
+                if (allowedRoles.contains(normalized)) {
+                    return Optional.of(new StaffPrincipal(id.get(), normalized, false));
+                }
             }
         }
         if (localDemoAuth) {
@@ -48,21 +67,18 @@ public class StaffSessionHelper {
         return Optional.empty();
     }
 
-    private Optional<String> extractStaffRole(Authentication authentication) {
+    private Optional<String> extractRole(Authentication authentication, Set<String> allowedRoles) {
         for (GrantedAuthority authority : authentication.getAuthorities()) {
-            String name = authority.getAuthority();
-            if ("ROLE_ASSISTANT".equalsIgnoreCase(name) || "ASSISTANT".equalsIgnoreCase(name)) {
-                return Optional.of("ASSISTANT");
+            String raw = authority.getAuthority();
+            if (raw == null) {
+                continue;
             }
-            if ("ROLE_ADMIN".equalsIgnoreCase(name) || "ADMIN".equalsIgnoreCase(name)) {
-                return Optional.of("ADMIN");
+            String normalized = raw.startsWith("ROLE_") ? raw.substring(5).toUpperCase() : raw.toUpperCase();
+            if (allowedRoles.contains(normalized)) {
+                return Optional.of(normalized);
             }
         }
         return Optional.empty();
-    }
-
-    private boolean isAllowedRole(String role) {
-        return "ASSISTANT".equalsIgnoreCase(role.trim()) || "ADMIN".equalsIgnoreCase(role.trim());
     }
 
     private Optional<UUID> tryParseUuid(String value) {

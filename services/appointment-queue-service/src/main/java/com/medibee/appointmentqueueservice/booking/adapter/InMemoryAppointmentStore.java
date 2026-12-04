@@ -181,6 +181,27 @@ public class InMemoryAppointmentStore implements AppointmentStore, BookedSlotRea
     }
 
     @Override
+    public AppointmentRecord transitionQueueStatus(
+            UUID appointmentId,
+            AppointmentStatus expectedStatus,
+            AppointmentStatus newStatus,
+            Instant updatedAt) {
+        synchronized (bookingLock) {
+            AppointmentRecord existing = appointmentsById.get(appointmentId);
+            if (existing == null) {
+                throw new AppointmentNotFoundException("Appointment not found: " + appointmentId);
+            }
+            if (existing.status() != expectedStatus) {
+                throw new SlotConflictException(
+                        "Expected appointment status " + expectedStatus + " but was " + existing.status());
+            }
+            AppointmentRecord updated = existing.withStatus(newStatus);
+            appointmentsById.put(appointmentId, updated);
+            return updated;
+        }
+    }
+
+    @Override
     public List<AppointmentRecord> findForCheckIn(LocalDate date, UUID doctorId, String query) {
         String normalizedQuery = query == null ? "" : query.trim().toLowerCase();
         return appointmentsById.values().stream()
