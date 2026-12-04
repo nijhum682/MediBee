@@ -51,7 +51,8 @@ public class IdentitySecurityConfig {
                                 "/api/v1/identity/staff/assistants/register",
                                 "/api/v1/identity/staff/auth/verify",
                                 "/api/v1/identity/staff/accounts/*/workspace",
-                                "/api/v1/identity/assignments/**")
+                                "/api/v1/identity/departments/**",
+                                "/api/v1/identity/doctors/**")
                         .permitAll()
                         .requestMatchers("/api/v1/identity/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/identity/staff/me/**").hasAnyRole("DOCTOR", "ASSISTANT")

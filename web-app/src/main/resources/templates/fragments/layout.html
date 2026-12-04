@@ -54,6 +54,82 @@
             </div>
         </div>
     </div>
+<div class="medibee-chat-dock" id="medibee-chat-dock">
+  <button type="button" class="chat-fab" id="medibee-chat-toggle" aria-expanded="false" aria-controls="medibee-chat-panel">
+    <span aria-hidden="true">💬</span> Ask MediBee
+  </button>
+  <section class="chat-widget" id="medibee-chat-panel" hidden aria-label="MediBee Hospital Assistant">
+    <div class="chat-widget-head">
+      <div>
+        <strong>MediBee Assistant</strong>
+        <small>FAQ &amp; booking guide</small>
+      </div>
+      <div class="chat-widget-controls">
+        <button type="button" id="medibee-chat-close" aria-label="Collapse chat" title="Collapse">−</button>
+      </div>
+    </div>
+    <p class="chat-disclaimer">General hospital info only — no diagnoses or prescriptions.</p>
+    <div class="chat-messages" id="medibee-chat-messages">
+      <div class="chat-bubble bot">Hi! Ask me about hospital hours, finding a doctor, or booking an appointment.</div>
+    </div>
+    <div class="chat-chips">
+      <button type="button" class="chat-chip" data-q="How do I book an appointment?">Book appointment</button>
+      <button type="button" class="chat-chip" data-q="What are the hospital hours and location?">Hours &amp; location</button>
+      <button type="button" class="chat-chip" data-q="How can I find an approved doctor?">Find doctor</button>
+    </div>
+    <form class="chat-input-row" id="medibee-chat-form">
+      <input type="hidden" id="medibee-chat-csrf" th:if="${_csrf != null}" th:name="${_csrf.headerName}" th:value="${_csrf.token}">
+      <input type="text" id="medibee-chat-input" maxlength="500" placeholder="Ask a hospital question..." required>
+      <button type="submit" class="button">Send</button>
+    </form>
+  </section>
+</div>
+<script>
+(function(){
+  var toggle=document.getElementById('medibee-chat-toggle'),
+      panel=document.getElementById('medibee-chat-panel'),
+      closeBtn=document.getElementById('medibee-chat-close'),
+      form=document.getElementById('medibee-chat-form'),
+      input=document.getElementById('medibee-chat-input'),
+      messages=document.getElementById('medibee-chat-messages'),
+      csrf=document.getElementById('medibee-chat-csrf');
+  if(!toggle||!panel) return;
+  function setOpen(open){
+    panel.hidden=!open;
+    toggle.setAttribute('aria-expanded',String(open));
+    if(open&&input) input.focus();
+  }
+  toggle.addEventListener('click',function(){ setOpen(panel.hidden); });
+  if(closeBtn) closeBtn.addEventListener('click',function(){ setOpen(false); });
+  function addBubble(text,cls){
+    var div=document.createElement('div');
+    div.className='chat-bubble '+cls;
+    div.textContent=text;
+    messages.appendChild(div);
+    messages.scrollTop=messages.scrollHeight;
+  }
+  function sendQuestion(q){
+    if(!q) return;
+    addBubble(q,'user');
+    var headers={'Content-Type':'application/json'};
+    if(csrf&&csrf.name&&csrf.value) headers[csrf.name]=csrf.value;
+    fetch('/assistant/api/ask',{method:'POST',headers:headers,body:JSON.stringify({question:q})})
+      .then(function(r){ return r.json(); })
+      .then(function(data){ addBubble(data.answer||'No response.','bot'); })
+      .catch(function(){ addBubble('Unable to reach assistant right now.','bot'); });
+  }
+  if(form) form.addEventListener('submit',function(e){
+    e.preventDefault();
+    var q=input.value.trim();
+    if(!q) return;
+    input.value='';
+    sendQuestion(q);
+  });
+  document.querySelectorAll('.chat-chip').forEach(function(btn){
+    btn.addEventListener('click',function(){ sendQuestion(btn.getAttribute('data-q')); });
+  });
+})();
+</script>
 </footer>
 </body>
 </html>
