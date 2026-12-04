@@ -4,6 +4,7 @@ import com.medibee.appointmentqueueservice.booking.model.AppointmentRecord;
 import com.medibee.appointmentqueueservice.domain.AppointmentStatus;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -20,6 +21,8 @@ public interface AppointmentStore {
     List<AppointmentRecord> findByPatientId(UUID patientId);
 
     AppointmentRecord saveCancellation(UUID appointmentId, String cancellationReason, Instant cancelledAt);
+
+    AppointmentRecord assignRequestedSlot(UUID appointmentId, LocalTime start, LocalTime end, Instant now);
 
     AppointmentRecord saveCheckIn(UUID appointmentId, UUID checkedInBy, Instant checkedInAt);
 

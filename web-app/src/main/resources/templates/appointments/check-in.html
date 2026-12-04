@@ -72,7 +72,7 @@
                 </div>
 
                 <div class="history-actions">
-                    <form th:if="${appt.status == 'BOOKED'}"
+                    <form th:if="${appt.status == 'ACCEPTED'}"
                           method="post"
                           th:action="@{'/appointments/check-in/' + ${appt.appointmentId}}">
                         <input type="hidden" name="date" th:value="${selectedDate}">
@@ -80,7 +80,7 @@
                         <button type="submit" class="button">Check in patient</button>
                     </form>
                     <span th:if="${appt.status == 'CHECKED_IN'}" class="muted">Already checked in</span>
-                    <span th:if="${appt.status != 'BOOKED' and appt.status != 'CHECKED_IN'}"
+                    <span th:if="${appt.status != 'ACCEPTED' and appt.status != 'CHECKED_IN'}"
                           class="muted"
                           th:text="${'Not eligible for check-in (' + appt.status + ')'}">Not eligible</span>
                 </div>

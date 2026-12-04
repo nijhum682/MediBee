@@ -156,7 +156,7 @@ components:
         startTime: { type: string, example: "09:45" }
         endTime: { type: string, example: "10:00" }
         timeZone: { type: string, example: Asia/Dhaka }
-        status: { type: string, enum: [BOOKED, CHECKED_IN, IN_QUEUE, COMPLETED, CANCELLED, NO_SHOW] }
+        status: { type: string, enum: [BOOKED, ACCEPTED, REJECTED, CHECKED_IN, IN_QUEUE, COMPLETED, CANCELLED, NO_SHOW] }
         reason: { type: string, nullable: true }
         cancellationReason: { type: string, nullable: true }
         createdAt: { type: string, format: date-time }

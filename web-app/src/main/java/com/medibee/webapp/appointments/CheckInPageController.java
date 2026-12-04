@@ -3,6 +3,7 @@ package com.medibee.webapp.appointments;
 import com.medibee.webapp.appointments.CheckInGatewayClient.CheckInActionResult;
 import com.medibee.webapp.appointments.CheckInGatewayClient.SearchResult;
 import com.medibee.webapp.appointments.StaffSessionHelper.StaffPrincipal;
+import com.medibee.webapp.auth.AuthenticatedUser;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.time.LocalDate;
@@ -103,6 +104,30 @@ public class CheckInPageController {
             redirectAttributes.addAttribute("query", query.trim());
         }
         return "redirect:/appointments/check-in";
+    }
+
+    @PostMapping("/assistant/appointments/{appointmentId}/accept")
+    public String acceptAppointment(@PathVariable UUID appointmentId, @RequestParam String date,
+            @org.springframework.security.core.annotation.AuthenticationPrincipal AuthenticatedUser user,
+            RedirectAttributes redirect) {
+        if (user == null) return "redirect:/login";
+        var result = checkInClient.accept(user.id(), "ASSISTANT", appointmentId, user.accessToken());
+        if (result.errorMessage() != null) redirect.addFlashAttribute("errorMessage", result.errorMessage());
+        else redirect.addFlashAttribute("successMessage", "Appointment accepted.");
+        redirect.addAttribute("date", date);
+        return "redirect:/assistant/dashboard";
+    }
+
+    @PostMapping("/assistant/appointments/{appointmentId}/reject")
+    public String rejectAppointment(@PathVariable UUID appointmentId, @RequestParam String date,
+            @org.springframework.security.core.annotation.AuthenticationPrincipal AuthenticatedUser user,
+            RedirectAttributes redirect) {
+        if (user == null) return "redirect:/login";
+        var result = checkInClient.reject(user.id(), "ASSISTANT", appointmentId, user.accessToken());
+        if (result.errorMessage() != null) redirect.addFlashAttribute("errorMessage", result.errorMessage());
+        else redirect.addFlashAttribute("successMessage", "Appointment rejected.");
+        redirect.addAttribute("date", date);
+        return "redirect:/assistant/dashboard";
     }
 
     private LocalDate parseDate(String rawDate, LocalDate fallback, Model model) {

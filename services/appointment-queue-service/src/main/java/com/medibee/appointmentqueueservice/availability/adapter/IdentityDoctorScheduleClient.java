@@ -5,6 +5,9 @@ import com.medibee.appointmentqueueservice.availability.model.SchedulableDoctorD
 import com.medibee.appointmentqueueservice.availability.port.DoctorScheduleClient;
 import com.medibee.appointmentqueueservice.availability.service.IdentityServiceUnavailableException;
 import com.medibee.appointmentqueueservice.config.AppointmentProperties;
+import com.medibee.appointmentqueueservice.availability.model.ScheduleWindow;
+import java.time.DayOfWeek;
+import java.time.LocalTime;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -20,6 +23,14 @@ import org.springframework.web.client.RestClientResponseException;
 @Component
 public class IdentityDoctorScheduleClient implements DoctorScheduleClient {
 
+    private record DirectoryDoctor(UUID id, String fullName, String departmentName,
+            List<DirectorySlot> schedules) {
+    }
+
+    private record DirectorySlot(DayOfWeek dayOfWeek, LocalTime startTime, LocalTime endTime,
+            Integer slotDurationMinutes, boolean active) {
+    }
+
     private final RestClient identityRestClient;
     private final AppointmentProperties properties;
 
@@ -31,11 +42,19 @@ public class IdentityDoctorScheduleClient implements DoctorScheduleClient {
     @Override
     public Optional<DoctorScheduleSnapshot> fetchDoctorSchedule(UUID doctorId) {
         try {
-            DoctorScheduleSnapshot snapshot = identityRestClient.get()
-                    .uri("/api/v1/identity/doctors/{doctorId}/schedule", doctorId)
+            DirectoryDoctor doctor = identityRestClient.get()
+                    .uri("/api/v1/identity/doctors/{doctorId}", doctorId)
                     .retrieve()
-                    .body(DoctorScheduleSnapshot.class);
-            return Optional.ofNullable(snapshot);
+                    .body(DirectoryDoctor.class);
+            if (doctor == null) {
+                return Optional.empty();
+            }
+            List<ScheduleWindow> windows = activeSlots(doctor).stream()
+                    .map(slot -> new ScheduleWindow(slot.dayOfWeek(), slot.startTime(),
+                            slot.endTime(), slot.slotDurationMinutes()))
+                    .toList();
+            return Optional.of(new DoctorScheduleSnapshot(doctor.id(), doctor.fullName(),
+                    doctor.departmentName(), true, true, properties.getDefaultSlotMinutes(), windows));
         } catch (RestClientResponseException ex) {
             if (ex.getStatusCode().value() == 404) {
                 return properties.isLocalDemoData() ? LocalDemoScheduleCatalog.find(doctorId) : Optional.empty();
@@ -55,15 +74,17 @@ public class IdentityDoctorScheduleClient implements DoctorScheduleClient {
     @Override
     public List<SchedulableDoctorDto> listSchedulableDoctors() {
         try {
-            SchedulableDoctorDto[] doctors = identityRestClient.get()
+            DirectoryDoctor[] doctors = identityRestClient.get()
                     .uri("/api/v1/identity/doctors")
                     .retrieve()
-                    .body(SchedulableDoctorDto[].class);
+                    .body(DirectoryDoctor[].class);
             if (doctors == null) {
                 return List.of();
             }
             return Arrays.stream(doctors)
-                    .filter(SchedulableDoctorDto::active)
+                    .filter(doctor -> !activeSlots(doctor).isEmpty())
+                    .map(doctor -> new SchedulableDoctorDto(doctor.id(), doctor.fullName(),
+                            doctor.departmentName(), true, properties.getDefaultSlotMinutes()))
                     .toList();
         } catch (RestClientException ex) {
             if (properties.isLocalDemoData()) {
@@ -71,5 +92,10 @@ public class IdentityDoctorScheduleClient implements DoctorScheduleClient {
             }
             throw new IdentityServiceUnavailableException("Identity service is currently unavailable", ex);
         }
+    }
+    private List<DirectorySlot> activeSlots(DirectoryDoctor doctor) {
+        return doctor.schedules() == null ? List.of() : doctor.schedules().stream()
+                .filter(DirectorySlot::active)
+                .toList();
     }
 }
