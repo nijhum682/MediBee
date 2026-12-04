@@ -6,11 +6,11 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
 
 /**
  * HTTP client for verifying appointment details (appointment-queue-service) and
@@ -53,9 +53,7 @@ public class HttpClinicalAuthorizationClient implements ClinicalAuthorizationCli
                     .headers(headers -> {
                         if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes request) {
                             String authorization = request.getRequest().getHeader(HttpHeaders.AUTHORIZATION);
-                            if (authorization != null) {
-                                headers.set(HttpHeaders.AUTHORIZATION, authorization);
-                            }
+                            if (authorization != null) headers.set(HttpHeaders.AUTHORIZATION, authorization);
                         }
                     })
                     .retrieve()
