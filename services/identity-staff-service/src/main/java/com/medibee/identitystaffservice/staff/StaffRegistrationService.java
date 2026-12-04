@@ -13,13 +13,13 @@ public class StaffRegistrationService {
 
     private final StaffAccountStore accountStore;
     private final StaffDocumentStore documentStore;
-    private final DocumentStorageService documentStorageService;
+    private final DocumentStorage documentStorageService;
     private final PasswordEncoder passwordEncoder;
 
     public StaffRegistrationService(
             StaffAccountStore accountStore,
             StaffDocumentStore documentStore,
-            DocumentStorageService documentStorageService,
+            DocumentStorage documentStorageService,
             PasswordEncoder passwordEncoder) {
         this.accountStore = accountStore;
         this.documentStore = documentStore;

@@ -16,7 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 @Service
-public class DocumentStorageService {
+public class DocumentStorageService implements DocumentStorage {
 
     private static final long MAX_FILE_BYTES = 5L * 1024 * 1024;
     private static final Set<String> ALLOWED_CONTENT_TYPES = Set.of(
@@ -35,6 +35,7 @@ public class DocumentStorageService {
     /**
      * Validates and stores uploaded staff verification documents on disk.
      */
+    @Override
     public List<StaffDocument> storeAll(UUID staffAccountId, List<MultipartFile> files) {
         if (files == null || files.isEmpty()) {
             throw new InvalidDocumentException("At least one verification document is required.");
