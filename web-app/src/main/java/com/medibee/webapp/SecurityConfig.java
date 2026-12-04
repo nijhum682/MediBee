@@ -30,6 +30,7 @@ public class SecurityConfig {
                                 "/register/doctor",
                                 "/register/assistant",
                                 "/doctors",
+                                "/doctors/**",
                                 "/availability",
                                 "/appointments/book",
                                 "/appointments/confirmation/**",

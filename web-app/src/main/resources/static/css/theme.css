@@ -116,6 +116,38 @@ main:has(.auth-register){display:flex;align-items:center;padding:16px 36px}
 @media(max-width:900px){.kpi-grid{grid-template-columns:repeat(2,1fr)}.admin-split{grid-template-columns:1fr}}
 @media(max-width:600px){.admin-main{padding:20px}.kpi-grid,.detail-grid{grid-template-columns:1fr}}
 
+/* Doctor directory, public profile, and schedule management */
+.directory-main{max-width:1280px;padding:24px 36px 50px}
+.directory-toolbar{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.directory-toolbar h1{font-size:clamp(28px,3.2vw,40px);margin:6px 0}
+.directory-toolbar p{margin:0}
+.directory-search-form{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.directory-search-form input,.directory-search-form select{width:auto;min-width:210px;margin-top:0;padding:9px 12px;border:1px solid var(--line);background:var(--card);border-radius:8px;color:var(--ink);font:inherit;font-size:14px}
+.doctor-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.doctor-card{display:flex;flex-direction:column;gap:12px;padding:20px 22px}
+.doctor-card-head{display:flex;align-items:center;gap:12px}
+.doctor-card-title h2{margin:0;font-size:18px}
+.doctor-card-title p{margin:2px 0 0;font-size:13px}
+.doctor-badges{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.doctor-badges .badge{margin-left:0}
+.doctor-meta-list{display:grid;gap:4px;font-size:13px}
+.doctor-meta-list p{margin:0}
+.schedule-chips{display:flex;gap:6px;flex-wrap:wrap}
+.schedule-chip{font-size:11px;font-weight:600;padding:3px 8px;border-radius:6px;background:#eef6f0;border:1px solid var(--line);color:var(--ink)}
+.doctor-card-footer{margin-top:auto;padding-top:6px}
+.back-link-row{margin-bottom:16px}
+.profile-name{font-size:clamp(26px,2.8vw,34px);margin:4px 0}
+.inline-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.inline-actions form{margin:0}
+.panel select,.panel textarea{display:block;width:100%;padding:9px 12px;margin-top:4px;border:1px solid var(--line);background:#f2f6f1;border-radius:8px;color:var(--ink);font:inherit;font-size:14px}
+.admin-panel .form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0}
+.admin-panel .form-row label{margin:0}
+.admin-panel form label{margin:10px 0}
+.panel .checkbox-row{display:flex;align-items:center;gap:10px;margin:12px 0;font-size:13px;cursor:pointer}
+.panel .checkbox-row input[type="checkbox"]{width:auto;margin:0}
+@media(max-width:1000px){.doctor-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:650px){.directory-main{padding:20px}.doctor-grid,.admin-panel .form-row{grid-template-columns:1fr}.directory-search-form,.directory-search-form input,.directory-search-form select{width:100%}}
+
 /* Patient dashboard and profile UI */
 .patient-header{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}.patient-actions{display:flex;gap:10px;align-items:center}.health-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:24px}.health-stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}.health-stat span{display:block;font-size:10px;font-weight:700;letter-spacing:1px;color:var(--muted)}.health-stat strong{display:block;margin-top:6px;font-size:16px;color:var(--ink);overflow-wrap:anywhere}.patient-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:24px}.panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.panel-head h2{margin:0}.panel-head a{font-size:13px;font-weight:600}.clean-empty{padding:12px 0}.clean-empty h3{margin:0 0 6px}.clean-empty p{margin:0 0 18px;font-size:14px}.profile-list{margin:0}.profile-list div{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-top:1px solid var(--line)}.profile-list div:first-child{border-top:0}.profile-list dt{font-size:13px;color:var(--muted)}.profile-list dd{margin:0;font-weight:600;color:var(--ink);text-align:right;overflow-wrap:anywhere}.history-block{padding:14px 0;border-top:1px solid var(--line)}.history-block:first-of-type{border-top:0}.form-section-title{font-size:16px;margin:24px 0 8px;padding-bottom:8px;border-bottom:1px solid var(--line)}.form-section-title:first-child{margin-top:0}.profile-form .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}.profile-form label{display:block;font-size:13px;font-weight:600;margin:12px 0}.profile-form select,.profile-form textarea{display:block;width:100%;padding:12px;margin-top:7px;border:1px solid var(--line);background:#f2f6f1;border-radius:8px;color:var(--ink);font:inherit}.form-actions{display:flex;gap:12px;margin-top:24px;align-items:center}.alert-success{padding:14px 18px;border-radius:10px;background:#dcf2e4;border:1px solid #b6dfc5;color:#145c43;margin-bottom:20px;font-size:14px}.alert-error{padding:14px 18px;border-radius:10px;background:#fbeaea;border:1px solid #f0c2c2;color:#8c2626;margin-bottom:20px;font-size:14px}@media(max-width:850px){.health-strip,.patient-grid,.profile-form .form-grid{grid-template-columns:1fr}.profile-list div{flex-direction:column;gap:4px}.profile-list dd{text-align:left}}
 

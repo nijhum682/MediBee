@@ -32,6 +32,17 @@
             </p>
         </article>
     </section>
+    <section class="bottom" th:if="${currentUser.role() == 'DOCTOR'}">
+        <div>
+            <h2>Doctor Directory &amp; Schedule</h2>
+            <p>Manage your public specialist profile, department assignment, and weekly consultation hours.</p>
+        </div>
+        <div class="admin-header-actions">
+            <a class="outline" href="/doctors">Public Directory</a>
+            <a class="outline" href="/doctor/profile">Edit Profile</a>
+            <a class="button" href="/doctor/schedules">Manage Schedule →</a>
+        </div>
+    </section>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
