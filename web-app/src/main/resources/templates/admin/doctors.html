@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Doctor Directory Admin')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="admin-main">
+    <section class="admin-header">
+        <div>
+            <div class="eyebrow">DIRECTORY &amp; SCHEDULE GOVERNANCE</div>
+            <h1>Doctor Directory Management</h1>
+            <p th:text="'Only ACTIVE and published doctors appear publicly. Current BMDC policy: ' + ${policy.bmdcVisibility()}">Policy</p>
+        </div>
+        <div class="admin-header-actions">
+            <a class="outline btn-sm" href="/admin/dashboard">← Dashboard</a>
+            <a class="outline btn-sm" href="/admin/departments">Departments &amp; Policy</a>
+            <a class="button btn-sm" href="/doctors">Public Directory →</a>
+        </div>
+    </section>
+
+    <article class="panel admin-panel">
+        <div class="empty-state" th:if="${#lists.isEmpty(doctors)}">
+            <strong>No doctor accounts registered</strong>
+            <p class="muted">Doctor accounts will appear here once registered or created by an administrator.</p>
+        </div>
+
+        <div class="table-wrap" th:if="${!#lists.isEmpty(doctors)}">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Doctor</th>
+                    <th>Account Status</th>
+                    <th>Department &amp; Specialty</th>
+                    <th>Public Visibility</th>
+                    <th>Active Slots</th>
+                    <th>Action</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="doc : ${doctors}">
+                    <td>
+                        <strong th:text="${doc.fullName()}">Dr. Name</strong>
+                        <div class="muted" th:text="${doc.email()} + ' · BMDC: ' + ${doc.bmdcNumber()}">email</div>
+                    </td>
+                    <td>
+                        <span class="status-pill"
+                              th:classappend="'status-' + ${#strings.toLowerCase(doc.status())}"
+                              th:text="${doc.status()}">ACTIVE</span>
+                    </td>
+                    <td>
+                        <span th:text="${doc.departmentName() != null ? doc.departmentName() : 'Unassigned'}">Dept</span>
+                        <div class="muted" th:if="${doc.specialization() != null}" th:text="${doc.specialization()}">Spec</div>
+                    </td>
+                    <td>
+                        <span class="status-pill"
+                              th:classappend="${doc.publiclyVisible()} ? 'status-active' : 'status-suspended'"
+                              th:text="${doc.publiclyVisible()} ? 'VISIBLE' : 'HIDDEN'">VISIBLE</span>
+                    </td>
+                    <td th:text="${doc.activeScheduleCount()} + ' slots'">2 slots</td>
+                    <td>
+                        <a class="button btn-sm" th:href="@{/admin/doctors/{id}(id=${doc.doctorId()})}">Manage →</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </article>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

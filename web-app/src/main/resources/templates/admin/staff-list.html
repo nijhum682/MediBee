@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Staff Directory & Approvals')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="admin-main">
+    <section class="admin-header">
+        <div>
+            <div class="eyebrow">STAFF MANAGEMENT</div>
+            <h1>Staff Approvals &amp; Account Status</h1>
+            <p>Review pending staff registrations, inspect credentials, and manage active or suspended accounts.</p>
+        </div>
+        <div class="admin-header-actions">
+            <a class="outline" href="/admin/dashboard">← Dashboard</a>
+            <a class="outline" href="/admin/audit-logs">Audit Log</a>
+            <a class="button" href="/admin/staff/new">+ Create Staff Account</a>
+        </div>
+    </section>
+
+    <div class="filter-bar">
+        <div class="filter-tabs">
+            <a th:href="@{/admin/staff}" th:classappend="${selectedStatus == ''} ? 'active' : ''" class="filter-tab">
+                All (<span th:text="${staffList.counts().total()}">0</span>)
+            </a>
+            <a th:href="@{/admin/staff(status='PENDING')}" th:classappend="${selectedStatus == 'PENDING'} ? 'active' : ''" class="filter-tab">
+                Pending (<span th:text="${staffList.counts().pending()}">0</span>)
+            </a>
+            <a th:href="@{/admin/staff(status='ACTIVE')}" th:classappend="${selectedStatus == 'ACTIVE'} ? 'active' : ''" class="filter-tab">
+                Active (<span th:text="${staffList.counts().active()}">0</span>)
+            </a>
+            <a th:href="@{/admin/staff(status='SUSPENDED')}" th:classappend="${selectedStatus == 'SUSPENDED'} ? 'active' : ''" class="filter-tab">
+                Suspended (<span th:text="${staffList.counts().suspended()}">0</span>)
+            </a>
+            <a th:href="@{/admin/staff(status='REJECTED')}" th:classappend="${selectedStatus == 'REJECTED'} ? 'active' : ''" class="filter-tab">
+                Rejected (<span th:text="${staffList.counts().rejected()}">0</span>)
+            </a>
+        </div>
+        <div class="filter-tabs">
+            <a th:href="@{/admin/staff(status=${selectedStatus})}" th:classappend="${selectedRole == ''} ? 'active' : ''" class="filter-tab">All Roles</a>
+            <a th:href="@{/admin/staff(status=${selectedStatus}, role='DOCTOR')}" th:classappend="${selectedRole == 'DOCTOR'} ? 'active' : ''" class="filter-tab">Doctors</a>
+            <a th:href="@{/admin/staff(status=${selectedStatus}, role='ASSISTANT')}" th:classappend="${selectedRole == 'ASSISTANT'} ? 'active' : ''" class="filter-tab">Assistants</a>
+        </div>
+    </div>
+
+    <article class="panel admin-panel">
+        <div class="empty-state" th:if="${#lists.isEmpty(staffList.accounts())}">
+            <strong>No staff accounts match this filter</strong>
+            <p class="muted">Try switching filters or create a new staff account directly.</p>
+        </div>
+
+        <div class="table-wrap" th:if="${!#lists.isEmpty(staffList.accounts())}">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Staff Member</th>
+                    <th>Role</th>
+                    <th>Credential / Dept</th>
+                    <th>Documents</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="staff : ${staffList.accounts()}">
+                    <td>
+                        <strong th:text="${staff.fullName()}">Name</strong>
+                        <div class="muted" th:text="${staff.email()} + ' · ' + ${staff.phone()}">email</div>
+                    </td>
+                    <td><span class="badge" th:text="${staff.role()}">DOCTOR</span></td>
+                    <td>
+                        <span th:if="${staff.bmdcNumber() != null}" th:text="${staff.bmdcNumber()}">BMDC</span>
+                        <span th:if="${staff.specialization() != null}" class="muted" th:text="' · ' + ${staff.specialization()}">Spec</span>
+                        <span th:if="${staff.department() != null}" th:text="${staff.department()}">Dept</span>
+                        <span th:if="${staff.bmdcNumber() == null and staff.department() == null}" class="muted">—</span>
+                    </td>
+                    <td th:text="${#lists.size(staff.documents())} + ' file(s)'">0 file(s)</td>
+                    <td>
+                        <span class="status-pill" th:classappend="'status-' + ${#strings.toLowerCase(staff.status())}" th:text="${staff.status()}">PENDING</span>
+                    </td>
+                    <td>
+                        <a class="button btn-sm" th:href="@{/admin/staff/{id}(id=${staff.id()})}">Review / Manage</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </article>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

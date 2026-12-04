@@ -22,7 +22,8 @@ class PublicPagesTests {
     }
 
     @Test void protectsUnimplementedPrivateRoutes() throws Exception {
-        mvc.perform(get("/admin")).andExpect(status().isForbidden());
+        mvc.perform(get("/admin")).andExpect(status().is3xxRedirection())
+            .andExpect(redirectedUrlPattern("**/login"));
     }
 
     @Test void exposesHealth() throws Exception {
