@@ -1,0 +1,175 @@
+openapi: 3.0.3
+info:
+  title: MediBee Appointment Booking API
+  version: 0.3.0
+  description: >
+    Contract for feature/appointment-booking (Member 2) and the appointment reference
+    API consumed by patient-medical-service (Member 3) for clinical authorization.
+servers:
+  - url: http://localhost:8080
+paths:
+  /api/v1/appointments:
+    post:
+      summary: Book an available appointment slot for the authenticated patient
+      parameters:
+        - $ref: '#/components/parameters/PatientIdHeader'
+        - $ref: '#/components/parameters/UserRoleHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAppointmentRequest'
+      responses:
+        '201':
+          description: Appointment booked
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentSummary'
+        '400':
+          description: Invalid slot, past slot, or unavailable doctor
+        '401':
+          description: Missing patient authentication
+        '403':
+          description: Caller role is not PATIENT
+        '409':
+          description: Slot already booked (including concurrency conflict)
+  /api/v1/appointments/my:
+    get:
+      summary: List appointment history for the authenticated patient
+      parameters:
+        - $ref: '#/components/parameters/PatientIdHeader'
+        - $ref: '#/components/parameters/UserRoleHeader'
+      responses:
+        '200':
+          description: Patient appointment history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AppointmentSummary'
+  /api/v1/appointments/{appointmentId}:
+    get:
+      summary: Get single appointment details for the owning patient
+      parameters:
+        - $ref: '#/components/parameters/AppointmentIdPath'
+        - $ref: '#/components/parameters/PatientIdHeader'
+        - $ref: '#/components/parameters/UserRoleHeader'
+      responses:
+        '200':
+          description: Appointment details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentSummary'
+        '403':
+          description: Appointment belongs to another patient
+        '404':
+          description: Appointment not found
+  /api/v1/appointments/{appointmentId}/cancel:
+    post:
+      summary: Cancel an appointment owned by the authenticated patient
+      parameters:
+        - $ref: '#/components/parameters/AppointmentIdPath'
+        - $ref: '#/components/parameters/PatientIdHeader'
+        - $ref: '#/components/parameters/UserRoleHeader'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelAppointmentRequest'
+      responses:
+        '200':
+          description: Appointment cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentSummary'
+        '403':
+          description: Appointment belongs to another patient
+        '409':
+          description: Appointment cannot be cancelled in its current state
+  /api/v1/appointments/{appointmentId}/reference:
+    get:
+      summary: Non-clinical appointment ownership & status reference for Member 3
+      parameters:
+        - $ref: '#/components/parameters/AppointmentIdPath'
+      responses:
+        '200':
+          description: Appointment reference (UUIDs, date/slot, status only; no medical records)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentReference'
+        '404':
+          description: Appointment not found
+components:
+  parameters:
+    AppointmentIdPath:
+      in: path
+      name: appointmentId
+      required: true
+      schema:
+        type: string
+        format: uuid
+    PatientIdHeader:
+      in: header
+      name: X-Patient-Id
+      required: true
+      schema:
+        type: string
+        format: uuid
+    UserRoleHeader:
+      in: header
+      name: X-User-Role
+      required: false
+      schema:
+        type: string
+        default: PATIENT
+  schemas:
+    CreateAppointmentRequest:
+      type: object
+      required: [doctorId, date, startTime]
+      properties:
+        doctorId: { type: string, format: uuid }
+        date: { type: string, format: date }
+        startTime: { type: string, example: "09:45" }
+        reason: { type: string, maxLength: 250 }
+    CancelAppointmentRequest:
+      type: object
+      properties:
+        reason: { type: string, maxLength: 250 }
+    AppointmentSummary:
+      type: object
+      required: [appointmentId, bookingReference, doctorId, doctorName, department, patientId, date, startTime, endTime, timeZone, status, createdAt]
+      properties:
+        appointmentId: { type: string, format: uuid }
+        bookingReference: { type: string, example: "MB-20261202-A1B2C3" }
+        doctorId: { type: string, format: uuid }
+        doctorName: { type: string }
+        department: { type: string }
+        patientId: { type: string, format: uuid }
+        date: { type: string, format: date }
+        startTime: { type: string, example: "09:45" }
+        endTime: { type: string, example: "10:00" }
+        timeZone: { type: string, example: Asia/Dhaka }
+        status: { type: string, enum: [BOOKED, CHECKED_IN, IN_QUEUE, COMPLETED, CANCELLED, NO_SHOW] }
+        reason: { type: string, nullable: true }
+        cancellationReason: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+    AppointmentReference:
+      type: object
+      required: [appointmentId, bookingReference, doctorId, patientId, date, startTime, endTime, timeZone, status]
+      properties:
+        appointmentId: { type: string, format: uuid }
+        bookingReference: { type: string }
+        doctorId: { type: string, format: uuid }
+        patientId: { type: string, format: uuid }
+        date: { type: string, format: date }
+        startTime: { type: string }
+        endTime: { type: string }
+        timeZone: { type: string }
+        status: { type: string }

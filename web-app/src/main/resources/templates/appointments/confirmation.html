@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Booking confirmation')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+    <section class="page-heading">
+        <div class="eyebrow">APPOINTMENT CONFIRMED</div>
+        <h1>Booking summary.</h1>
+        <p>Keep your booking reference handy for check-in at the hospital desk.</p>
+    </section>
+
+    <section th:if="${authRequired == true}" class="availability-alert" role="alert">
+        <h2>Sign in required</h2>
+        <p>Please sign in as the booking patient to view confirmation details.</p>
+        <a class="button" href="/login">Go to Login</a>
+    </section>
+
+    <section th:if="${errorMessage != null}" class="availability-alert" role="alert">
+        <h2>Confirmation unavailable</h2>
+        <p th:text="${errorMessage}">Error</p>
+        <div class="booking-actions">
+            <a class="outline" href="/appointments/my">My Appointments</a>
+        </div>
+    </section>
+
+    <section th:if="${appointment != null}" class="panel confirmation-card">
+        <div class="availability-meta">
+            <div>
+                <span class="badge" th:text="${appointment.status}">BOOKED</span>
+                <h2 th:text="${appointment.bookingReference}">MB-20261202-A1B2C3</h2>
+                <p class="muted">Booking reference</p>
+            </div>
+        </div>
+
+        <dl class="confirmation-details">
+            <div>
+                <dt>Doctor</dt>
+                <dd th:text="${appointment.doctorName + ' (' + appointment.department + ')'}">Doctor</dd>
+            </div>
+            <div>
+                <dt>Date</dt>
+                <dd th:text="${appointment.date}">2026-12-02</dd>
+            </div>
+            <div>
+                <dt>Time Slot</dt>
+                <dd th:text="${appointment.startTime + ' – ' + appointment.endTime + ' (' + appointment.timeZone + ')'}">09:45 – 10:00</dd>
+            </div>
+            <div th:if="${appointment.reason != null}">
+                <dt>Reason</dt>
+                <dd th:text="${appointment.reason}">Consultation</dd>
+            </div>
+        </dl>
+
+        <div class="booking-actions">
+            <a class="button" href="/appointments/my">View My Appointments</a>
+            <a class="outline" href="/availability">Check more availability</a>
+        </div>
+    </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
