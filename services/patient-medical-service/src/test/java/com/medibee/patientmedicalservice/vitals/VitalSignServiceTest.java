@@ -54,13 +54,14 @@ class VitalSignServiceTest {
         when(repository.save(any(VitalSign.class))).thenAnswer(inv -> inv.getArgument(0));
 
         UpsertVitalSignRequest request = new UpsertVitalSignRequest(
-                120, 80, 72, new BigDecimal("36.8"), new BigDecimal("64.50"), "Stable");
+                120, 80, 72, new BigDecimal("36.8"), new BigDecimal("64.50"), "Fever, Cough, Fatigue", "Stable");
 
         VitalSignResponse response = service.recordVitals(assistant, appointmentId, request);
 
         assertNotNull(response.id());
         assertEquals("120/80 mmHg", response.bloodPressureDisplay());
         assertEquals(72, response.pulseBpm());
+        assertEquals(3, response.symptomsList().size());
         assertEquals(doctorId, response.doctorIdentityId());
         verify(repository).save(any(VitalSign.class));
     }

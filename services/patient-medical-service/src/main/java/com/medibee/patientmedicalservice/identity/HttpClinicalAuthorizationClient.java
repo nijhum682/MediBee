@@ -5,9 +5,12 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 /**
  * HTTP client for verifying appointment details (appointment-queue-service) and
@@ -46,7 +49,15 @@ public class HttpClinicalAuthorizationClient implements ClinicalAuthorizationCli
         }
         try {
             Map<?, ?> response = appointmentClient.get()
-                    .uri("/api/v1/appointments/{id}", appointmentId)
+                    .uri("/api/v1/appointments/{id}/reference", appointmentId)
+                    .headers(headers -> {
+                        if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes request) {
+                            String authorization = request.getRequest().getHeader(HttpHeaders.AUTHORIZATION);
+                            if (authorization != null) {
+                                headers.set(HttpHeaders.AUTHORIZATION, authorization);
+                            }
+                        }
+                    })
                     .retrieve()
                     .body(Map.class);
             if (response == null || response.get("patientId") == null || response.get("doctorId") == null) {
@@ -71,11 +82,11 @@ public class HttpClinicalAuthorizationClient implements ClinicalAuthorizationCli
         }
         try {
             Map<?, ?> response = identityClient.get()
-                    .uri("/api/v1/identity/assignments/verify?assistantId={assistantId}&doctorId={doctorId}",
-                            assistantIdentityId, doctorIdentityId)
+                    .uri("/api/v1/identity/assignments/assistants/{id}", assistantIdentityId)
                     .retrieve()
                     .body(Map.class);
-            return response != null && Boolean.TRUE.equals(response.get("assigned"));
+            return response != null && Boolean.TRUE.equals(response.get("active"))
+                    && doctorIdentityId.toString().equals(response.get("doctorId"));
         } catch (Exception ex) {
             return false;
         }

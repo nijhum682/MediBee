@@ -19,6 +19,7 @@ public class VitalSign {
     private int pulseBpm;
     private BigDecimal temperatureCelsius;
     private BigDecimal weightKg;
+    private String symptoms;
     private String notes;
     private Instant recordedAt;
     private Instant updatedAt;
@@ -40,6 +41,25 @@ public class VitalSign {
             String notes,
             Instant recordedAt,
             Instant updatedAt) {
+        this(id, appointmentId, patientIdentityId, doctorIdentityId, recordedByAssistantId,
+                systolicBp, diastolicBp, pulseBpm, temperatureCelsius, weightKg, null, notes, recordedAt, updatedAt);
+    }
+
+    public VitalSign(
+            UUID id,
+            UUID appointmentId,
+            UUID patientIdentityId,
+            UUID doctorIdentityId,
+            UUID recordedByAssistantId,
+            int systolicBp,
+            int diastolicBp,
+            int pulseBpm,
+            BigDecimal temperatureCelsius,
+            BigDecimal weightKg,
+            String symptoms,
+            String notes,
+            Instant recordedAt,
+            Instant updatedAt) {
         this.id = id;
         this.appointmentId = appointmentId;
         this.patientIdentityId = patientIdentityId;
@@ -50,6 +70,7 @@ public class VitalSign {
         this.pulseBpm = pulseBpm;
         this.temperatureCelsius = temperatureCelsius;
         this.weightKg = weightKg;
+        this.symptoms = symptoms;
         this.notes = notes;
         this.recordedAt = recordedAt;
         this.updatedAt = updatedAt;
@@ -84,6 +105,9 @@ public class VitalSign {
 
     public BigDecimal getWeightKg() { return weightKg; }
     public void setWeightKg(BigDecimal weightKg) { this.weightKg = weightKg; }
+
+    public String getSymptoms() { return symptoms; }
+    public void setSymptoms(String symptoms) { this.symptoms = symptoms; }
 
     public String getNotes() { return notes; }
     public void setNotes(String notes) { this.notes = notes; }

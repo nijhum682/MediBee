@@ -30,8 +30,15 @@ class PrescriptionPortalControllerTests {
     void rendersDoctorPrescriptionForm() throws Exception {
         mvc.perform(get("/doctor/prescriptions"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Issue E-Prescription")))
-                .andExpect(content().string(containsString("Medicine Name")));
+                .andExpect(content().string(containsString("Doctor Consultation &amp; E-Prescription")))
+                .andExpect(content().string(containsString("Patient Symptoms &amp; Vitals")));
+    }
+
+    @Test
+    void rendersPatientPrescriptionsListPage() throws Exception {
+        mvc.perform(get("/patient/prescriptions"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("My Prescriptions")));
     }
 
     @Test

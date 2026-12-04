@@ -51,6 +51,11 @@
                 </div>
 
                 <label>
+                    Patient-Reported Symptoms (comma or line separated)
+                    <textarea th:field="*{symptoms}" rows="2" maxlength="1000" placeholder="e.g., Fever, Generalized weakness, Cough"></textarea>
+                </label>
+
+                <label>
                     Clinical Notes
                     <textarea th:field="*{notes}" rows="2" maxlength="500" placeholder="Optional observations"></textarea>
                 </label>
@@ -69,6 +74,7 @@
                 <div><dt>Pulse</dt><dd th:text="${visitVitals['pulseBpm']} + ' bpm'"></dd></div>
                 <div><dt>Temperature</dt><dd th:text="${visitVitals['temperatureCelsius']} + ' °C'"></dd></div>
                 <div><dt>Weight</dt><dd th:text="${visitVitals['weightKg']} + ' kg'"></dd></div>
+                <div th:if="${visitVitals['symptoms'] != null}"><dt>Symptoms</dt><dd th:text="${visitVitals['symptoms']}"></dd></div>
                 <div><dt>Notes</dt><dd th:text="${visitVitals['notes'] ?: '—'}"></dd></div>
             </dl>
         </article>
