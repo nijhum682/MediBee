@@ -45,7 +45,6 @@ public class PageController {
   return "auth/login";
  }
  @GetMapping("/register") String register(){ return "auth/register"; }
- @GetMapping("/doctors") String doctors(){ return "public/doctors"; }
  @GetMapping("/system") String system(Model model){
   var services=new LinkedHashMap<String,String>();
   for(String name:List.of("identity","appointments","medical")) {
