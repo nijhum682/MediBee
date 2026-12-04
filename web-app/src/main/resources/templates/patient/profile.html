@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Patient Profile')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main>
+    <div class="page-heading patient-header">
+        <div>
+            <span class="eyebrow">PATIENT PORTAL</span>
+            <h1>My Medical Profile</h1>
+            <p>Keep your personal, emergency, and allergy information accurate for your care team.</p>
+        </div>
+        <div class="patient-actions">
+            <a class="outline" href="/patient/dashboard">Back to Dashboard</a>
+        </div>
+    </div>
+
+    <div class="alert-error" th:if="${loadError}" th:text="${loadError}"></div>
+    <div class="alert-error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+
+    <section class="panel">
+        <form th:action="@{/patient/profile}" th:object="${profileForm}" method="post" class="profile-form">
+            <h2 class="form-section-title">Personal Information</h2>
+            <div class="form-grid">
+                <label>
+                    Full Name *
+                    <input type="text" th:field="*{fullName}" maxlength="120" required placeholder="e.g., Amina Rahman">
+                </label>
+
+                <label>
+                    Date of Birth
+                    <input type="date" th:field="*{dateOfBirth}">
+                </label>
+
+                <label>
+                    Gender
+                    <select th:field="*{gender}">
+                        <option value="">Select gender</option>
+                        <option value="FEMALE">Female</option>
+                        <option value="MALE">Male</option>
+                        <option value="OTHER">Other</option>
+                    </select>
+                </label>
+
+                <label>
+                    Blood Group
+                    <select th:field="*{bloodGroup}">
+                        <option value="">Select blood group</option>
+                        <option value="A+">A+</option>
+                        <option value="A-">A-</option>
+                        <option value="B+">B+</option>
+                        <option value="B-">B-</option>
+                        <option value="AB+">AB+</option>
+                        <option value="AB-">AB-</option>
+                        <option value="O+">O+</option>
+                        <option value="O-">O-</option>
+                    </select>
+                </label>
+            </div>
+
+            <h2 class="form-section-title">Contact &amp; Emergency</h2>
+            <div class="form-grid">
+                <label>
+                    Phone Number
+                    <input type="text" th:field="*{phone}" maxlength="30" placeholder="+8801711000001">
+                </label>
+
+                <label>
+                    Address
+                    <input type="text" th:field="*{address}" maxlength="255" placeholder="Fulbarigate, Khulna">
+                </label>
+
+                <label>
+                    Emergency Contact Name
+                    <input type="text" th:field="*{emergencyContactName}" maxlength="120" placeholder="Contact person">
+                </label>
+
+                <label>
+                    Emergency Contact Phone
+                    <input type="text" th:field="*{emergencyContactPhone}" maxlength="30" placeholder="+8801711000002">
+                </label>
+            </div>
+
+            <h2 class="form-section-title">Medical Notes</h2>
+            <div class="form-grid">
+                <label>
+                    Known Allergies
+                    <textarea th:field="*{allergies}" rows="2" maxlength="500" placeholder="e.g., Penicillin, Dust"></textarea>
+                </label>
+
+                <label>
+                    Chronic Conditions
+                    <textarea th:field="*{chronicConditions}" rows="2" maxlength="500" placeholder="e.g., Asthma, Diabetes"></textarea>
+                </label>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="button">Save Profile</button>
+                <a class="outline" href="/patient/dashboard">Cancel</a>
+            </div>
+        </form>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
