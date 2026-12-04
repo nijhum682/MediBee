@@ -27,6 +27,7 @@ public class SecurityConfig {
                                 "/about",
                                 "/login",
                                 "/register",
+                                "/register/patient",
                                 "/register/doctor",
                                 "/register/assistant",
                                 "/doctors",
