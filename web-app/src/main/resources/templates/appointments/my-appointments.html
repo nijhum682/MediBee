@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('My appointments')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+    <section class="page-heading">
+        <div class="eyebrow">PATIENT PORTAL</div>
+        <h1>My appointments.</h1>
+        <p>Review your scheduled visits or cancel an upcoming booking.</p>
+    </section>
+
+    <section th:if="${authRequired == true}" class="availability-alert" role="alert">
+        <h2>Sign in required</h2>
+        <p>Please sign in as a patient to view your appointment history.</p>
+        <a class="button" href="/login">Go to Login</a>
+    </section>
+
+    <div th:unless="${authRequired == true}">
+        <p th:if="${demoSession}" class="notice">
+            Running in local preview mode with a demo patient session (pending Member 1 login-rbac integration).
+        </p>
+
+        <section th:if="${successMessage != null}" class="notice" role="status">
+            <strong th:text="${successMessage}">Success</strong>
+        </section>
+
+        <section th:if="${errorMessage != null}" class="availability-alert" role="alert">
+            <h2>Action failed</h2>
+            <p th:text="${errorMessage}">Error</p>
+        </section>
+
+        <div class="history-toolbar">
+            <a class="button" href="/availability">Book new appointment</a>
+        </div>
+
+        <section th:if="${#lists.isEmpty(appointments)}" class="directory-empty">
+            <h2>No appointments yet</h2>
+            <p>Browse available doctor schedules to book your first visit.</p>
+            <a class="button" href="/availability">Find available slots</a>
+        </section>
+
+        <section th:if="${!#lists.isEmpty(appointments)}" class="history-list">
+            <article th:each="appt : ${appointments}" class="panel history-card">
+                <div class="history-header">
+                    <div>
+                        <strong th:text="${appt.doctorName}">Doctor Name</strong>
+                        <span class="muted" th:text="${' • ' + appt.department}">Department</span>
+                        <div class="history-ref" th:text="${'Ref: ' + appt.bookingReference}">Ref</div>
+                    </div>
+                    <span class="badge"
+                          th:classappend="${appt.status == 'CANCELLED' ? ' status-cancelled' : ' status-booked'}"
+                          th:text="${appt.status}">BOOKED</span>
+                </div>
+
+                <div class="history-meta">
+                    <span th:text="${'Date: ' + appt.date}">Date</span>
+                    <span th:text="${'Slot: ' + appt.startTime + ' – ' + appt.endTime + ' (' + appt.timeZone + ')'}">Slot</span>
+                    <span th:if="${appt.reason != null}" th:text="${'Reason: ' + appt.reason}">Reason</span>
+                    <span th:if="${appt.cancellationReason != null}"
+                          th:text="${'Cancelled note: ' + appt.cancellationReason}">Cancel note</span>
+                </div>
+
+                <div class="history-actions">
+                    <div class="queue-entry-actions">
+                        <a class="outline" th:href="@{'/appointments/confirmation/' + ${appt.appointmentId}}">View details</a>
+                        <a class="button" th:if="${appt.status != 'CANCELLED'}"
+                           th:href="@{'/appointments/' + ${appt.appointmentId} + '/track'}">Track live queue</a>
+                    </div>
+                    <form th:if="${appt.status == 'BOOKED'}"
+                          method="post"
+                          th:action="@{'/appointments/' + ${appt.appointmentId} + '/cancel'}"
+                          class="cancel-inline-form">
+                        <input type="text" name="reason" maxlength="250" placeholder="Cancellation reason (optional)">
+                        <button type="submit" class="outline danger-btn">Cancel appointment</button>
+                    </form>
+                </div>
+            </article>
+        </section>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

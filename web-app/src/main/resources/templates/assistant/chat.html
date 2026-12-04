@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Hospital Assistant')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main>
+    <div class="page-heading patient-header">
+        <div>
+            <span class="eyebrow">HOSPITAL GUIDE</span>
+            <h1>MediBee Assistant</h1>
+            <p>Ask about hospital hours, location, finding approved doctors, or booking an appointment.</p>
+        </div>
+        <div class="patient-actions">
+            <a class="outline" href="/doctors">Find a Doctor</a>
+        </div>
+    </div>
+
+    <div class="notice" th:text="${disclaimer}">
+        General hospital information only. MediBee Assistant cannot provide medical diagnoses, prescriptions, or access personal medical records.
+    </div>
+
+    <div class="alert-error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+
+    <section class="patient-grid">
+        <article class="panel">
+            <h2>Ask a Question</h2>
+            <form th:action="@{/assistant}" method="post" class="profile-form">
+                <label>
+                    Your Question
+                    <textarea name="question" rows="3" maxlength="500" required
+                              th:text="${question}"
+                              placeholder="e.g., How do I book an appointment?"></textarea>
+                </label>
+                <div class="form-actions">
+                    <button type="submit" class="button">Ask Assistant</button>
+                </div>
+            </form>
+
+            <div class="history-block" th:if="${answer != null}">
+                <h3>Response</h3>
+                <p th:text="${answer}"></p>
+                <span class="badge" th:if="${blockedClinical}">Clinical Guardrail</span>
+            </div>
+        </article>
+
+        <article class="panel">
+            <h2>Suggested Questions</h2>
+            <p class="muted">Click any topic below to ask immediately:</p>
+            <div class="form-actions" style="flex-direction:column;align-items:stretch;">
+                <form th:each="prompt : ${suggestedPrompts}" th:action="@{/assistant}" method="post">
+                    <input type="hidden" name="question" th:value="${prompt}">
+                    <button type="submit" class="outline" style="width:100%;justify-content:flex-start;text-align:left;" th:text="${prompt}"></button>
+                </form>
+            </div>
+        </article>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
