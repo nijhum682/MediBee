@@ -1,17 +1,16 @@
 package com.medibee.webapp;
 
+import com.medibee.webapp.common.GatewayRestClientFactory;
 import jakarta.validation.Valid;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.util.LinkedMultiValueMap;
@@ -29,11 +28,8 @@ public class StaffRegistrationController {
 
     private final RestClient client;
 
-    public StaffRegistrationController(@Value("${medibee.gateway-url}") String gatewayUrl) {
-        var factory = new JdkClientHttpRequestFactory(
-                java.net.http.HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build());
-        factory.setReadTimeout(Duration.ofSeconds(5));
-        this.client = RestClient.builder().baseUrl(gatewayUrl).requestFactory(factory).build();
+    public StaffRegistrationController(GatewayRestClientFactory clientFactory) {
+        this.client = clientFactory.createClient(Duration.ofSeconds(3), Duration.ofSeconds(5));
     }
 
     @GetMapping("/register/doctor")
