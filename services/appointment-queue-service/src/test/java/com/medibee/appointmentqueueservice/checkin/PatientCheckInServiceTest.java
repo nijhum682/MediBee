@@ -100,9 +100,12 @@ class PatientCheckInServiceTest {
     }
 
     @Test
-    void assignedAssistantChecksInBookedAppointmentAndRejectsDuplicate() {
+    void assignedAssistantChecksInApprovedAppointmentAndRejectsDuplicate() {
         var assistant = new CallerPrincipal(ASSISTANT_A, UserRole.ASSISTANT);
 
+        assertThatThrownBy(() -> checkInService.checkIn(assistant, doctorABooking.appointmentId()))
+                .isInstanceOf(SlotConflictException.class);
+        checkInService.accept(assistant, doctorABooking.appointmentId());
         CheckInAppointmentDto checkedIn = checkInService.checkIn(assistant, doctorABooking.appointmentId());
 
         assertThat(checkedIn.status()).isEqualTo(AppointmentStatus.CHECKED_IN);
@@ -125,6 +128,7 @@ class PatientCheckInServiceTest {
         assertThatThrownBy(() -> checkInService.checkIn(unassigned, doctorABooking.appointmentId()))
                 .isInstanceOf(ForbiddenBookingException.class);
 
+        checkInService.accept(admin, doctorBBooking.appointmentId());
         CheckInAppointmentDto checkedInByAdmin = checkInService.checkIn(admin, doctorBBooking.appointmentId());
         assertThat(checkedInByAdmin.status()).isEqualTo(AppointmentStatus.CHECKED_IN);
         assertThat(checkedInByAdmin.checkedInBy()).isEqualTo(ADMIN_ID);
@@ -146,5 +150,22 @@ class PatientCheckInServiceTest {
 
         assertThatThrownBy(() -> checkInService.searchAppointments(assistantA, VISIT_DATE, DOCTOR_B, null))
                 .isInstanceOf(ForbiddenBookingException.class);
+    }
+    @Test
+    void assignedAssistantCanDeclineAndReleaseTheSlot() {
+        var assistant = new CallerPrincipal(ASSISTANT_A, UserRole.ASSISTANT);
+        var otherAssistant = new CallerPrincipal(ASSISTANT_B, UserRole.ASSISTANT);
+        UUID rejectedId = doctorABooking.appointmentId();
+
+        assertThatThrownBy(() -> checkInService.reject(otherAssistant, rejectedId))
+                .isInstanceOf(ForbiddenBookingException.class);
+        assertThat(checkInService.reject(assistant, rejectedId).status()).isEqualTo(AppointmentStatus.REJECTED);
+        assertThat(checkInService.reject(assistant, rejectedId).status()).isEqualTo(AppointmentStatus.REJECTED);
+        assertThatThrownBy(() -> checkInService.accept(assistant, rejectedId))
+                .isInstanceOf(SlotConflictException.class);
+
+        var newRequest = new CreateAppointmentRequest(DOCTOR_A, VISIT_DATE, "09:00", "New request");
+        assertThat(bookingService.createAppointment(PATIENT_ID, newRequest).appointmentId()).isNotEqualTo(rejectedId);
+        assertThat(bookingService.getMyAppointment(PATIENT_ID, rejectedId).status()).isEqualTo(AppointmentStatus.REJECTED);
     }
 }

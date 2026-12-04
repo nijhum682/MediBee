@@ -4,7 +4,12 @@ import com.medibee.appointmentqueueservice.domain.AppointmentEntity;
 import com.medibee.appointmentqueueservice.domain.AppointmentStatus;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import jakarta.persistence.LockModeType;
 import java.util.List;
+import java.util.Optional;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -13,10 +18,14 @@ import org.springframework.data.jpa.repository.JpaRepository;
  */
 public interface AppointmentRepository extends JpaRepository<AppointmentEntity, UUID> {
 
-    List<AppointmentEntity> findByDoctorIdAndAppointmentDateAndStatusNot(
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select a from AppointmentEntity a where a.id = :id")
+    Optional<AppointmentEntity> findByIdForUpdate(@Param("id") UUID id);
+
+    List<AppointmentEntity> findByDoctorIdAndAppointmentDateAndStatusNotIn(
             UUID doctorId,
             LocalDate appointmentDate,
-            AppointmentStatus excludedStatus);
+            List<AppointmentStatus> excludedStatuses);
 
     List<AppointmentEntity> findByPatientIdOrderByAppointmentDateDescSlotStartDesc(UUID patientId);
 
@@ -25,9 +34,9 @@ public interface AppointmentRepository extends JpaRepository<AppointmentEntity, 
     List<AppointmentEntity> findByDoctorIdAndAppointmentDateOrderBySlotStartAsc(
             UUID doctorId, LocalDate appointmentDate);
 
-    boolean existsByPatientIdAndAppointmentDateAndSlotStartAndStatusNot(
+    boolean existsByPatientIdAndAppointmentDateAndSlotStartAndStatusNotIn(
             UUID patientId,
             LocalDate appointmentDate,
             LocalTime slotStart,
-            AppointmentStatus excludedStatus);
+            List<AppointmentStatus> excludedStatuses);
 }
