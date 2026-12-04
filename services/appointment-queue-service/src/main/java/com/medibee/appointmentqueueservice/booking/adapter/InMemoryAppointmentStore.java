@@ -75,6 +75,16 @@ public class InMemoryAppointmentStore implements AppointmentStore, BookedSlotRea
                     LocalTime.of(15, 0),
                     properties.getZoneId(),
                     now);
+            seedDemoBooking(
+                    UUID.nameUUIDFromBytes("doctor@medibee.local".getBytes()),
+                    "Dr. Nusrat Jahan",
+                    "Medicine",
+                    UUID.nameUUIDFromBytes("patient@medibee.local".getBytes()),
+                    today,
+                    LocalTime.of(11, 0),
+                    LocalTime.of(11, 15),
+                    properties.getZoneId(),
+                    now);
         }
     }
 
@@ -116,6 +126,10 @@ public class InMemoryAppointmentStore implements AppointmentStore, BookedSlotRea
                 candidate.patientId(), candidate.appointmentDate(), candidate.slotStart());
 
         synchronized (bookingLock) {
+            if (candidate.slotStart() == null) {
+                appointmentsById.put(candidate.id(), candidate);
+                return candidate;
+            }
             if (activeDoctorSlots.containsKey(doctorKey)) {
                 throw new SlotConflictException("Selected time slot is already booked");
             }
@@ -139,7 +153,7 @@ public class InMemoryAppointmentStore implements AppointmentStore, BookedSlotRea
         return appointmentsById.values().stream()
                 .filter(record -> record.patientId().equals(patientId))
                 .sorted(Comparator.comparing(AppointmentRecord::appointmentDate).reversed()
-                        .thenComparing(Comparator.comparing(AppointmentRecord::slotStart).reversed()))
+                        .thenComparing(Comparator.comparing(AppointmentRecord::slotStart, Comparator.nullsLast(Comparator.naturalOrder())).reversed()))
                 .toList();
     }
 
@@ -150,6 +164,9 @@ public class InMemoryAppointmentStore implements AppointmentStore, BookedSlotRea
             if (existing == null) {
                 throw new AppointmentNotFoundException("Appointment not found: " + appointmentId);
             }
+            if (existing.status() != AppointmentStatus.BOOKED && existing.status() != AppointmentStatus.ACCEPTED) {
+                throw new SlotConflictException("Appointment can no longer be cancelled");
+            }
             AppointmentRecord updated = existing.cancel(cancellationReason, cancelledAt);
             appointmentsById.put(appointmentId, updated);
             activeDoctorSlots.remove(new DoctorSlotKey(
@@ -157,6 +174,18 @@ public class InMemoryAppointmentStore implements AppointmentStore, BookedSlotRea
             activePatientSlots.remove(new PatientSlotKey(
                     existing.patientId(), existing.appointmentDate(), existing.slotStart()));
             return updated;
+        }
+    }
+
+    @Override
+    public AppointmentRecord assignRequestedSlot(UUID id, LocalTime start, LocalTime end, Instant now) {
+        synchronized (bookingLock) {
+            AppointmentRecord request = findById(id)
+                    .orElseThrow(() -> new AppointmentNotFoundException("Appointment not found: " + id));
+            if (request.status() != AppointmentStatus.BOOKED || request.slotStart() != null) {
+                throw new SlotConflictException("Request already has a decision or a time");
+            }
+            return createBooking(request.assignSlot(start, end));
         }
     }
 
@@ -170,11 +199,38 @@ public class InMemoryAppointmentStore implements AppointmentStore, BookedSlotRea
             if (existing.status() == AppointmentStatus.CHECKED_IN) {
                 throw new SlotConflictException("Appointment is already checked in");
             }
-            if (existing.status() != AppointmentStatus.BOOKED) {
+            if (existing.status() != AppointmentStatus.ACCEPTED) {
                 throw new SlotConflictException(
                         "Cannot check in appointment with status " + existing.status());
             }
             AppointmentRecord updated = existing.checkIn(checkedInBy, checkedInAt);
+            appointmentsById.put(appointmentId, updated);
+            return updated;
+        }
+    }
+
+    @Override
+    public AppointmentRecord transitionQueueStatus(
+            UUID appointmentId,
+            AppointmentStatus expectedStatus,
+            AppointmentStatus newStatus,
+            Instant updatedAt) {
+        synchronized (bookingLock) {
+            AppointmentRecord existing = appointmentsById.get(appointmentId);
+            if (existing == null) {
+                throw new AppointmentNotFoundException("Appointment not found: " + appointmentId);
+            }
+            if (existing.status() != expectedStatus) {
+                throw new SlotConflictException(
+                        "Expected appointment status " + expectedStatus + " but was " + existing.status());
+            }
+            AppointmentRecord updated = existing.withStatus(newStatus);
+            if (newStatus == AppointmentStatus.REJECTED) {
+                activeDoctorSlots.remove(new DoctorSlotKey(
+                        existing.doctorId(), existing.appointmentDate(), existing.slotStart()));
+                activePatientSlots.remove(new PatientSlotKey(
+                        existing.patientId(), existing.appointmentDate(), existing.slotStart()));
+            }
             appointmentsById.put(appointmentId, updated);
             return updated;
         }
@@ -187,7 +243,7 @@ public class InMemoryAppointmentStore implements AppointmentStore, BookedSlotRea
                 .filter(record -> record.appointmentDate().equals(date))
                 .filter(record -> doctorId == null || record.doctorId().equals(doctorId))
                 .filter(record -> normalizedQuery.isEmpty() || matchesQuery(record, normalizedQuery))
-                .sorted(Comparator.comparing(AppointmentRecord::slotStart))
+                .sorted(Comparator.comparing(AppointmentRecord::slotStart, Comparator.nullsLast(Comparator.naturalOrder())))
                 .toList();
     }
 
@@ -202,7 +258,9 @@ public class InMemoryAppointmentStore implements AppointmentStore, BookedSlotRea
         return appointmentsById.values().stream()
                 .filter(record -> record.doctorId().equals(doctorId)
                         && record.appointmentDate().equals(date)
-                        && record.status() != AppointmentStatus.CANCELLED)
+                        && record.slotStart() != null
+                        && record.status() != AppointmentStatus.CANCELLED
+                        && record.status() != AppointmentStatus.REJECTED)
                 .map(record -> new BookedSlot(record.slotStart(), record.slotEnd()))
                 .toList();
     }
