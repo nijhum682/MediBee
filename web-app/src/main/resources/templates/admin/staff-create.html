@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Create Staff Account')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+    <section class="auth auth-register">
+        <aside class="auth-aside">
+            <div class="eyebrow">ADMIN PROVISIONING</div>
+            <h1>Onboard verified clinic staff.</h1>
+            <p>Create a doctor or medical assistant account directly as an administrator with immediate status control.</p>
+            <ul class="auth-highlights">
+                <li>
+                    <span class="highlight-icon" aria-hidden="true">✚</span>
+                    <div>
+                        <strong>Direct role assignment</strong>
+                        <small>Provision Doctor accounts with BMDC numbers or Medical Assistant accounts by department.</small>
+                    </div>
+                </li>
+                <li>
+                    <span class="highlight-icon" aria-hidden="true">✓</span>
+                    <div>
+                        <strong>Immediate ACTIVE or PENDING status</strong>
+                        <small>Activate pre-verified staff right away or hold them in pending review.</small>
+                    </div>
+                </li>
+                <li>
+                    <span class="highlight-icon" aria-hidden="true">◷</span>
+                    <div>
+                        <strong>Auditable creation record</strong>
+                        <small>Every admin-created staff account is recorded with actor and timestamp.</small>
+                    </div>
+                </li>
+            </ul>
+            <p class="muted auth-signin-note"><a href="/admin/staff">← Back to Staff Directory</a></p>
+        </aside>
+
+        <article class="panel">
+            <h2>Create staff account</h2>
+            <p>Enter staff details below. Doctors require a unique BMDC registration number.</p>
+
+            <div class="alert-error" th:if="${errorMessage != null}" th:text="${errorMessage}"></div>
+
+            <form th:action="@{/admin/staff/new}" th:object="${form}" method="post" novalidate>
+                <div class="form-row">
+                    <label>
+                        Full name
+                        <input type="text" th:field="*{fullName}" placeholder="Dr. Kamrul Islam" required>
+                        <span class="field-error" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></span>
+                    </label>
+                    <label>
+                        Phone number
+                        <input type="tel" th:field="*{phone}" placeholder="+880 1711-223344" required>
+                        <span class="field-error" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></span>
+                    </label>
+                </div>
+
+                <label>
+                    Email address
+                    <input type="email" th:field="*{email}" placeholder="kamrul.doctor@medibee.local" required>
+                    <span class="field-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></span>
+                </label>
+
+                <div class="form-row">
+                    <label>
+                        Staff role
+                        <select th:field="*{role}">
+                            <option value="DOCTOR">Doctor</option>
+                            <option value="ASSISTANT">Medical Assistant</option>
+                        </select>
+                        <span class="field-error" th:if="${#fields.hasErrors('role')}" th:errors="*{role}"></span>
+                    </label>
+                    <label>
+                        Initial status
+                        <select th:field="*{status}">
+                            <option value="ACTIVE">ACTIVE (Immediate access)</option>
+                            <option value="PENDING">PENDING (Needs review)</option>
+                        </select>
+                    </label>
+                </div>
+
+                <div class="form-row">
+                    <label>
+                        BMDC number (Doctors)
+                        <input type="text" th:field="*{bmdcNumber}" placeholder="BMDC-A12345">
+                        <span class="field-error" th:if="${#fields.hasErrors('bmdcNumber')}" th:errors="*{bmdcNumber}"></span>
+                    </label>
+                    <label>
+                        Specialization / Department
+                        <input type="text" th:field="*{specialization}" placeholder="Cardiology (or Dept for Assistant)">
+                    </label>
+                </div>
+
+                <div class="form-row">
+                    <label>
+                        Department (Assistants)
+                        <input type="text" th:field="*{department}" placeholder="Outpatient Triage">
+                    </label>
+                    <label>
+                        Temporary password
+                        <input type="password" th:field="*{password}" placeholder="At least 8 characters" required>
+                        <span class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></span>
+                    </label>
+                </div>
+
+                <label>
+                    Admin note (optional)
+                    <input type="text" th:field="*{note}" placeholder="Onboarded by hospital administration">
+                </label>
+
+                <button type="submit" class="button submit-full">Create staff account</button>
+            </form>
+        </article>
+    </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

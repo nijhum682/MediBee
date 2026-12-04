@@ -1,0 +1,70 @@
+openapi: 3.0.3
+info:
+  title: MediBee Shared Authentication & RBAC API
+  version: 0.1.0
+  description: Shared login, BCrypt verification, JWT issuance, and role-protected identity endpoints.
+servers:
+  - url: http://localhost:8080
+paths:
+  /api/v1/identity/auth/login:
+    post:
+      summary: Authenticate any active MediBee user (PATIENT, DOCTOR, ASSISTANT, ADMIN)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  format: password
+      responses:
+        '200':
+          description: Authenticated with signed HS256 JWT
+        '401':
+          description: Invalid email or password
+        '403':
+          description: Account blocked (ACCOUNT_PENDING, ACCOUNT_SUSPENDED, ACCOUNT_REJECTED)
+  /api/v1/identity/auth/me:
+    get:
+      summary: Return claims for the currently authenticated JWT
+      responses:
+        '200':
+          description: Current account summary
+        '401':
+          description: Missing or invalid Bearer JWT
+  /api/v1/identity/admin/overview:
+    get:
+      summary: Admin-only identity overview (requires ROLE_ADMIN)
+      responses:
+        '200':
+          description: Admin overview
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Insufficient role
+  /api/v1/identity/staff/me/summary:
+    get:
+      summary: Staff-only summary (requires ROLE_DOCTOR or ROLE_ASSISTANT)
+      responses:
+        '200':
+          description: Staff summary
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Insufficient role
+  /api/v1/identity/patient/me/summary:
+    get:
+      summary: Patient-only summary (requires ROLE_PATIENT)
+      responses:
+        '200':
+          description: Patient summary
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Insufficient role

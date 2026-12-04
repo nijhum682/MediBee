@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${dashboardHeading})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+    <section class="page-heading">
+        <div class="eyebrow" th:text="${currentUser.role()} + ' WORKSPACE'">WORKSPACE</div>
+        <h1 th:text="${dashboardHeading}">Workspace</h1>
+        <p th:text="${dashboardSubtitle}">Role workspace</p>
+    </section>
+    <section class="features">
+        <article>
+            <h2>Signed-in Account</h2>
+            <p><strong th:text="${currentUser.fullName()}">Name</strong></p>
+            <p th:text="${currentUser.email()}">email@medibee.local</p>
+            <span class="badge" th:text="${currentUser.roleLabel()}">Role</span>
+            <span class="badge" th:text="${currentUser.status()}">ACTIVE</span>
+        </article>
+        <article>
+            <h2>Session &amp; Security</h2>
+            <p>Server-side web session with CSRF protection and role-based access control is active.</p>
+            <p class="muted">Protected API calls use your short-lived Bearer JWT.</p>
+        </article>
+        <article>
+            <h2>Service Authorization</h2>
+            <p th:if="${serviceSummary != null and serviceSummary['scope'] != null}">
+                Verified downstream scope: <strong th:text="${serviceSummary['scope']}">SCOPE</strong>
+            </p>
+            <p th:if="${serviceSummary == null or serviceSummary['scope'] == null}" class="muted">
+                Backend summary unavailable in standalone mode.
+            </p>
+        </article>
+    </section>
+    <section class="bottom" th:if="${currentUser.role() == 'DOCTOR'}">
+        <div>
+            <h2>Doctor Directory &amp; Schedule</h2>
+            <p>Manage your public specialist profile, department assignment, and weekly consultation hours.</p>
+        </div>
+        <div class="admin-header-actions">
+            <a class="outline" href="/doctors">Public Directory</a>
+            <a class="outline" href="/doctor/profile">Edit Profile</a>
+            <a class="button" href="/doctor/schedules">Manage Schedule →</a>
+        </div>
+    </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
