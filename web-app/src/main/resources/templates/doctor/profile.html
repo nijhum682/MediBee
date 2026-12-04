@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Doctor Profile')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+    <section class="auth auth-register">
+        <aside class="auth-aside">
+            <div class="eyebrow">DOCTOR PROFILE</div>
+            <h1 th:text="${profile.fullName()}">Dr. Name</h1>
+            <p>Keep your department, qualifications, consultation room, and directory visibility up to date for patients.</p>
+
+            <ul class="auth-highlights">
+                <li>
+                    <span class="highlight-icon" aria-hidden="true">✚</span>
+                    <div>
+                        <strong>Account &amp; BMDC</strong>
+                        <small th:text="${profile.status()} + ' · BMDC: ' + ${profile.bmdcNumber()}">ACTIVE · BMDC-D-1024</small>
+                    </div>
+                </li>
+                <li>
+                    <span class="highlight-icon" aria-hidden="true">◷</span>
+                    <div>
+                        <strong>Hospital BMDC Policy</strong>
+                        <small th:text="'Public visibility: ' + ${profile.hospitalBmdcPolicy()}">SHOW_PUBLIC</small>
+                    </div>
+                </li>
+                <li>
+                    <span class="highlight-icon" aria-hidden="true">✓</span>
+                    <div>
+                        <strong>Directory Status</strong>
+                        <small th:text="${profile.published() and profile.status() == 'ACTIVE'} ? 'Published in public directory' : 'Hidden from public directory'">Published</small>
+                    </div>
+                </li>
+            </ul>
+
+            <div class="admin-header-actions">
+                <a class="outline btn-sm" href="/doctor/dashboard">← Dashboard</a>
+                <a class="button btn-sm" href="/doctor/schedules">Manage Schedule →</a>
+            </div>
+        </aside>
+
+        <article class="panel">
+            <h2>Professional Profile</h2>
+            <p>Changes appear in the public doctor directory when your account is ACTIVE and published.</p>
+
+            <div class="alert-success" role="status" th:if="${successMessage != null}" th:text="${successMessage}"></div>
+            <div class="alert-error" role="alert" th:if="${errorMessage != null}" th:text="${errorMessage}"></div>
+
+            <form th:action="@{/doctor/profile}" th:object="${profileForm}" method="post" novalidate>
+                <div class="form-row">
+                    <label>
+                        Department
+                        <select th:field="*{departmentId}">
+                            <option value="">-- Select Department --</option>
+                            <option th:each="dept : ${departments}"
+                                    th:value="${dept.id()}"
+                                    th:text="${dept.name()}">Department</option>
+                        </select>
+                    </label>
+
+                    <label>
+                        Specialization
+                        <input type="text" th:field="*{specialization}" placeholder="Internal Medicine">
+                        <span class="field-error" th:if="${#fields.hasErrors('specialization')}" th:errors="*{specialization}"></span>
+                    </label>
+                </div>
+
+                <div class="form-row">
+                    <label>
+                        Academic / Clinical Title
+                        <input type="text" th:field="*{title}" placeholder="Senior Consultant">
+                        <span class="field-error" th:if="${#fields.hasErrors('title')}" th:errors="*{title}"></span>
+                    </label>
+
+                    <label>
+                        Qualifications
+                        <input type="text" th:field="*{qualifications}" placeholder="MBBS, FCPS (Medicine)">
+                        <span class="field-error" th:if="${#fields.hasErrors('qualifications')}" th:errors="*{qualifications}"></span>
+                    </label>
+                </div>
+
+                <div class="form-row">
+                    <label>
+                        Experience (years)
+                        <input type="number" min="0" max="80" th:field="*{experienceYears}" placeholder="10">
+                        <span class="field-error" th:if="${#fields.hasErrors('experienceYears')}" th:errors="*{experienceYears}"></span>
+                    </label>
+
+                    <label>
+                        Consultation Fee (BDT)
+                        <input type="number" min="0" max="100000" th:field="*{consultationFee}" placeholder="800">
+                        <span class="field-error" th:if="${#fields.hasErrors('consultationFee')}" th:errors="*{consultationFee}"></span>
+                    </label>
+                </div>
+
+                <label>
+                    Consultation Room
+                    <input type="text" th:field="*{consultationRoom}" placeholder="Room 204, Level 2">
+                    <span class="field-error" th:if="${#fields.hasErrors('consultationRoom')}" th:errors="*{consultationRoom}"></span>
+                </label>
+
+                <label>
+                    Professional Bio
+                    <textarea rows="3" th:field="*{bio}" placeholder="Brief overview of your clinical focus and patient care approach..."></textarea>
+                    <span class="field-error" th:if="${#fields.hasErrors('bio')}" th:errors="*{bio}"></span>
+                </label>
+
+                <label class="checkbox-row">
+                    <input type="checkbox" th:field="*{published}">
+                    <span>Publish my profile in the public doctor directory</span>
+                </label>
+
+                <button type="submit" class="button submit-full">Save Profile</button>
+            </form>
+        </article>
+    </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
