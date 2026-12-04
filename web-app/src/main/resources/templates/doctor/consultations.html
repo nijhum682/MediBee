@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Doctor Consultation')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main>
+    <div class="page-heading patient-header">
+        <div>
+            <span class="eyebrow">CLINICAL WORKFLOW</span>
+            <h1>Consultation &amp; Medical History</h1>
+            <p>Record visit notes, clinical assessment, and follow-up guidance for your appointment.</p>
+        </div>
+    </div>
+
+    <div class="alert-success" th:if="${saved}">
+        Consultation record saved successfully.
+    </div>
+    <div class="alert-error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+
+    <section class="patient-grid">
+        <article class="panel">
+            <h2>Consultation Notes</h2>
+            <form th:action="@{/doctor/consultations}" th:object="${consultationForm}" method="post" class="profile-form">
+                <div class="form-grid">
+                    <label>
+                        Appointment ID (UUID) *
+                        <input type="text" th:field="*{appointmentId}" required placeholder="e.g., 44444444-4444-4444-4444-444444444444">
+                    </label>
+                    <label>
+                        Visit Status
+                        <select th:field="*{visitStatus}">
+                            <option value="COMPLETED">Completed</option>
+                            <option value="IN_PROGRESS">In Progress</option>
+                        </select>
+                    </label>
+                </div>
+
+                <label>
+                    Chief Complaint *
+                    <input type="text" th:field="*{chiefComplaint}" maxlength="500" required placeholder="e.g., Persistent cough and mild fever">
+                </label>
+
+                <label>
+                    Clinical Notes *
+                    <textarea th:field="*{clinicalNotes}" rows="3" maxlength="2000" required placeholder="Examination findings and clinical observations"></textarea>
+                </label>
+
+                <label>
+                    Assessment
+                    <textarea th:field="*{assessment}" rows="2" maxlength="1000" placeholder="Clinical impression or working assessment"></textarea>
+                </label>
+
+                <label>
+                    Follow-Up Instructions
+                    <textarea th:field="*{followUpInstructions}" rows="2" maxlength="1000" placeholder="Next visit or home care guidance"></textarea>
+                </label>
+
+                <div class="form-actions">
+                    <button type="submit" class="button">Save Consultation</button>
+                </div>
+            </form>
+        </article>
+
+        <article class="panel">
+            <h2>Authorized Patient History</h2>
+            <p class="muted" th:if="${#lists.isEmpty(history)}">No prior consultation records found for this patient.</p>
+            <div class="history-block" th:each="visit : ${history}">
+                <strong th:text="${visit['chiefComplaint']}">Chief Complaint</strong>
+                <span class="badge" th:text="${visit['visitStatus']}">COMPLETED</span>
+                <p th:text="${visit['clinicalNotes']}"></p>
+                <p class="muted" th:if="${visit['assessment'] != null}" th:text="'Assessment: ' + ${visit['assessment']}"></p>
+            </div>
+        </article>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
