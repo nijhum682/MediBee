@@ -125,8 +125,8 @@ public class LiveQueueTrackingService {
                 appointment.doctorName(),
                 appointment.department(),
                 appointment.appointmentDate(),
-                appointment.slotStart().format(TIME_FORMAT),
-                appointment.slotEnd().format(TIME_FORMAT),
+                appointment.slotStart() == null ? null : appointment.slotStart().format(TIME_FORMAT),
+                appointment.slotEnd() == null ? null : appointment.slotEnd().format(TIME_FORMAT),
                 appointment.timeZone(),
                 appointment.status(),
                 true,
@@ -172,7 +172,8 @@ public class LiveQueueTrackingService {
             }
             estimateLabel = "Estimated wait (approximate — serial pending)";
             estimateNote = "You are checked in. A serial number will be assigned shortly; actual wait times may vary.";
-        } else if (appointment.status() == AppointmentStatus.BOOKED) {
+        } else if (appointment.status() == AppointmentStatus.BOOKED
+                || appointment.status() == AppointmentStatus.ACCEPTED) {
             ownQueueStatus = "NOT_CHECKED_IN";
             estimateLabel = "Check in required before queue tracking begins";
             estimateNote = "Please check in at the hospital desk on arrival to receive a queue serial.";
@@ -189,8 +190,8 @@ public class LiveQueueTrackingService {
                 appointment.doctorName(),
                 appointment.department(),
                 appointment.appointmentDate(),
-                appointment.slotStart().format(TIME_FORMAT),
-                appointment.slotEnd().format(TIME_FORMAT),
+                appointment.slotStart() == null ? null : appointment.slotStart().format(TIME_FORMAT),
+                appointment.slotEnd() == null ? null : appointment.slotEnd().format(TIME_FORMAT),
                 appointment.timeZone(),
                 appointment.status(),
                 sessionOpt.isPresent(),

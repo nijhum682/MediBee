@@ -91,6 +91,12 @@ public record AppointmentRecord(
                 staffId);
     }
 
+    public AppointmentRecord assignSlot(LocalTime start, LocalTime end) {
+        return new AppointmentRecord(id, bookingReference, doctorId, doctorName, department,
+                patientId, appointmentDate, start, end, timeZone, AppointmentStatus.ACCEPTED,
+                reason, cancellationReason, createdAt, cancelledAt, checkedInAt, checkedInBy);
+    }
+
     public AppointmentRecord withStatus(AppointmentStatus newStatus) {
         return new AppointmentRecord(
                 id,

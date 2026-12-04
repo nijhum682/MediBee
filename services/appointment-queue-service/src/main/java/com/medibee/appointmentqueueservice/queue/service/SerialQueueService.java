@@ -2,6 +2,7 @@ package com.medibee.appointmentqueueservice.queue.service;
 
 import com.medibee.appointmentqueueservice.availability.model.DoctorScheduleSnapshot;
 import com.medibee.appointmentqueueservice.availability.port.DoctorScheduleClient;
+import com.medibee.appointmentqueueservice.availability.service.DoctorAvailabilityService;
 import com.medibee.appointmentqueueservice.availability.service.InvalidAvailabilityRequestException;
 import com.medibee.appointmentqueueservice.booking.model.AppointmentRecord;
 import com.medibee.appointmentqueueservice.booking.port.AppointmentStore;
@@ -13,6 +14,7 @@ import com.medibee.appointmentqueueservice.checkin.port.DoctorAssignmentClient;
 import com.medibee.appointmentqueueservice.config.AppointmentProperties;
 import com.medibee.appointmentqueueservice.domain.AppointmentStatus;
 import com.medibee.appointmentqueueservice.domain.QueueEntryStatus;
+import com.medibee.appointmentqueueservice.queue.model.DoctorUpcomingAppointmentDto;
 import com.medibee.appointmentqueueservice.queue.model.QueueBoardResponse;
 import com.medibee.appointmentqueueservice.queue.model.QueueEntryDto;
 import com.medibee.appointmentqueueservice.queue.model.QueueEventDto;
@@ -26,8 +28,11 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
 /**
@@ -46,6 +51,7 @@ public class SerialQueueService {
     private final SerialOrderQueueStrategy queueStrategy;
     private final AppointmentProperties properties;
     private final Clock hospitalClock;
+    private final DoctorAvailabilityService availabilityService;
 
     public SerialQueueService(
             QueueStore queueStore,
@@ -55,6 +61,20 @@ public class SerialQueueService {
             SerialOrderQueueStrategy queueStrategy,
             AppointmentProperties properties,
             Clock hospitalClock) {
+        this(queueStore, appointmentStore, assignmentClient, scheduleClient,
+                queueStrategy, properties, hospitalClock, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public SerialQueueService(
+            QueueStore queueStore,
+            AppointmentStore appointmentStore,
+            DoctorAssignmentClient assignmentClient,
+            DoctorScheduleClient scheduleClient,
+            SerialOrderQueueStrategy queueStrategy,
+            AppointmentProperties properties,
+            Clock hospitalClock,
+            DoctorAvailabilityService availabilityService) {
         this.queueStore = queueStore;
         this.appointmentStore = appointmentStore;
         this.assignmentClient = assignmentClient;
@@ -62,6 +82,7 @@ public class SerialQueueService {
         this.queueStrategy = queueStrategy;
         this.properties = properties;
         this.hospitalClock = hospitalClock;
+        this.availabilityService = availabilityService;
     }
 
     public QueueBoardResponse createOrOpenSession(
@@ -78,6 +99,83 @@ public class SerialQueueService {
         LocalDate date = resolveDate(requestedDate);
         Optional<QueueSessionRecord> session = queueStore.findSession(doctorId, date);
         return buildBoard(doctorId, date, session);
+    }
+
+    public List<DoctorUpcomingAppointmentDto> getDoctorUpcomingAppointments(
+            CallerPrincipal actor, UUID requestedDoctorId, LocalDate requestedDate) {
+        if (actor.role() != UserRole.DOCTOR && actor.role() != UserRole.ADMIN) {
+            throw new ForbiddenBookingException("Only doctors may view their upcoming appointment list");
+        }
+        UUID doctorId = resolveAndAuthorizeDoctorId(actor, requestedDoctorId);
+        LocalDate date = resolveDate(requestedDate);
+
+        Optional<QueueSessionRecord> sessionOpt = queueStore.findSession(doctorId, date);
+        Map<UUID, QueueEntryDto> entriesByAppointment = sessionOpt
+                .map(session -> queueStore.findEntriesBySession(session.sessionId()).stream()
+                        .collect(Collectors.toMap(
+                                QueueEntryDto::appointmentId,
+                                Function.identity(),
+                                (first, second) -> second)))
+                .orElse(Map.of());
+
+        return appointmentStore.findForCheckIn(date, doctorId, null).stream()
+                .filter(record -> record.status() == AppointmentStatus.ACCEPTED
+                        || record.status() == AppointmentStatus.CHECKED_IN
+                        || record.status() == AppointmentStatus.IN_QUEUE)
+                .map(record -> {
+                    QueueEntryDto entry = entriesByAppointment.get(record.id());
+                    return new DoctorUpcomingAppointmentDto(
+                            record.id(),
+                            record.bookingReference(),
+                            record.doctorId(),
+                            record.patientId(),
+                            record.appointmentDate(),
+                            record.slotStart() == null ? null : record.slotStart().format(TIME_FORMAT),
+                            record.slotEnd() == null ? null : record.slotEnd().format(TIME_FORMAT),
+                            record.status(),
+                            record.reason(),
+                            entry != null ? entry.serialNumber() : null,
+                            entry != null ? entry.status().name() : null);
+                })
+                .sorted(java.util.Comparator
+                        .comparing(DoctorUpcomingAppointmentDto::serialNumber,
+                                java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder()))
+                        .thenComparing(DoctorUpcomingAppointmentDto::slotStart,
+                                java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())))
+                .toList();
+    }
+
+    @org.springframework.transaction.annotation.Transactional
+    public synchronized QueueEntryDto approveDateRequest(CallerPrincipal staff, UUID appointmentId,
+            java.time.LocalTime windowStart) {
+        AppointmentRecord appointment = appointmentStore.findById(appointmentId)
+                .orElseThrow(() -> new AppointmentNotFoundException("Appointment not found: " + appointmentId));
+        if (staff.role() != UserRole.ASSISTANT) {
+            throw new ForbiddenBookingException("Only the assigned assistant can approve a request");
+        }
+        authorizeDoctorAccess(staff, appointment.doctorId());
+        var existingSerial = queueStore.findEntryByAppointmentId(appointmentId);
+        if (existingSerial.isPresent()) {
+            return existingSerial.get();
+        }
+        if (appointment.status() == AppointmentStatus.ACCEPTED && appointment.slotStart() != null) {
+            return queueStore.issueSerial(appointment.doctorId(), appointment.appointmentDate(),
+                    appointment, staff, hospitalClock.instant());
+        }
+        var window = scheduleClient.fetchDoctorSchedule(appointment.doctorId()).stream()
+                .flatMap(schedule -> schedule.windows().stream())
+                .filter(item -> item.dayOfWeek() == appointment.appointmentDate().getDayOfWeek()
+                        && item.startTime().equals(windowStart))
+                .findFirst().orElseThrow(() -> new SlotConflictException("Choose a published schedule window"));
+        var slot = availabilityService.getAvailability(appointment.doctorId(), appointment.appointmentDate())
+                .slots().stream().filter(item -> item.selectable())
+                .filter(item -> !java.time.LocalTime.parse(item.startTime()).isBefore(window.startTime())
+                        && !java.time.LocalTime.parse(item.endTime()).isAfter(window.endTime()))
+                .findFirst().orElseThrow(() -> new SlotConflictException("No open slots in this schedule window"));
+        var assigned = appointmentStore.assignRequestedSlot(appointmentId,
+                java.time.LocalTime.parse(slot.startTime()), java.time.LocalTime.parse(slot.endTime()), hospitalClock.instant());
+        return queueStore.issueSerial(assigned.doctorId(), assigned.appointmentDate(),
+                assigned, staff, hospitalClock.instant());
     }
 
     public QueueEntryDto issueSerial(CallerPrincipal actor, UUID appointmentId) {
@@ -119,6 +217,19 @@ public class SerialQueueService {
 
         authorizeDoctorAccess(actor, entry.doctorId());
         return queueStore.skipEntry(entryId, reason, actor, hospitalClock.instant());
+    }
+
+    public QueueEntryDto completeVisit(CallerPrincipal actor, UUID appointmentId) {
+        if (actor.role() != UserRole.DOCTOR) {
+            throw new ForbiddenBookingException("Only the treating doctor can finish the visit");
+        }
+        QueueEntryDto entry = queueStore.findEntryByAppointmentId(appointmentId)
+                .orElseThrow(() -> new QueueNotFoundException("The visit has no queue entry"));
+        authorizeDoctorAccess(actor, entry.doctorId());
+        if (entry.status() == QueueEntryStatus.COMPLETED) {
+            return entry;
+        }
+        return queueStore.completeEntry(entry.entryId(), null, actor, hospitalClock.instant());
     }
 
     public QueueEntryDto completeEntry(CallerPrincipal actor, UUID entryId, String reason) {
@@ -248,8 +359,8 @@ public class SerialQueueService {
                 record.department(),
                 record.patientId(),
                 record.appointmentDate(),
-                record.slotStart().format(TIME_FORMAT),
-                record.slotEnd().format(TIME_FORMAT),
+                record.slotStart() == null ? null : record.slotStart().format(TIME_FORMAT),
+                record.slotEnd() == null ? null : record.slotEnd().format(TIME_FORMAT),
                 record.timeZone(),
                 record.status(),
                 record.reason(),

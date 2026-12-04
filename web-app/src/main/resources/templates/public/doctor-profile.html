@@ -64,7 +64,7 @@
             </dl>
 
             <div class="form-actions">
-                <a class="button" href="/login">Sign in to Book Appointment →</a>
+                <a class="button" th:href="@{/availability(doctorId=${doctor.id()})}">Check appointment availability</a>
             </div>
         </article>
 

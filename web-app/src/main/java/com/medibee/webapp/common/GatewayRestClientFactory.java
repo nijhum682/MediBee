@@ -1,5 +1,8 @@
 package com.medibee.webapp.common;
 
+import com.medibee.webapp.auth.AuthenticatedUser;
+import org.springframework.http.HttpHeaders;
+import org.springframework.security.core.context.SecurityContextHolder;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import org.springframework.beans.factory.annotation.Value;
@@ -27,13 +30,31 @@ public class GatewayRestClientFactory {
         return createClient(DEFAULT_CONNECT_TIMEOUT, DEFAULT_READ_TIMEOUT);
     }
 
+    public RestClient createAuthenticatedClient() {
+        return clientBuilder(DEFAULT_CONNECT_TIMEOUT, DEFAULT_READ_TIMEOUT)
+                .requestInterceptor((request, body, execution) -> {
+                    var authentication = SecurityContextHolder.getContext().getAuthentication();
+                    if (authentication != null && authentication.isAuthenticated()
+                            && authentication.getPrincipal() instanceof AuthenticatedUser user
+                            && user.accessToken() != null
+                            && !request.getHeaders().containsKey(HttpHeaders.AUTHORIZATION)) {
+                        request.getHeaders().setBearerAuth(user.accessToken());
+                    }
+                    return execution.execute(request, body);
+                })
+                .build();
+    }
+
     public RestClient createClient(Duration connectTimeout, Duration readTimeout) {
+        return clientBuilder(connectTimeout, readTimeout).build();
+    }
+
+    private RestClient.Builder clientBuilder(Duration connectTimeout, Duration readTimeout) {
         var factory = new JdkClientHttpRequestFactory(
                 HttpClient.newBuilder().connectTimeout(connectTimeout).build());
         factory.setReadTimeout(readTimeout);
         return RestClient.builder()
                 .baseUrl(gatewayUrl)
-                .requestFactory(factory)
-                .build();
+                .requestFactory(factory);
     }
 }

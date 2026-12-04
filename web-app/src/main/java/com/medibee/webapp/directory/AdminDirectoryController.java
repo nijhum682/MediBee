@@ -85,7 +85,7 @@ public class AdminDirectoryController {
         return "redirect:/admin/departments";
     }
 
-    @GetMapping("/doctors")
+    @GetMapping("/directory/doctors")
     public String adminDoctorsPage(@AuthenticationPrincipal AuthenticatedUser admin, Model model) {
         model.addAttribute("doctors", directoryClient.listAdminDoctors(admin.accessToken()));
         model.addAttribute("policy", directoryClient.getDirectoryPolicy(admin.accessToken()));

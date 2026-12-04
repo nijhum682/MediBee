@@ -26,8 +26,10 @@ public class JpaBookedSlotReader implements BookedSlotReader {
     @Override
     public List<BookedSlot> findBookedSlots(UUID doctorId, LocalDate date) {
         return appointmentRepository
-                .findByDoctorIdAndAppointmentDateAndStatusNot(doctorId, date, AppointmentStatus.CANCELLED)
+                .findByDoctorIdAndAppointmentDateAndStatusNotIn(doctorId, date,
+                        List.of(AppointmentStatus.CANCELLED, AppointmentStatus.REJECTED))
                 .stream()
+                .filter(entity -> entity.getSlotStart() != null)
                 .map(entity -> new BookedSlot(entity.getSlotStart(), entity.getSlotEnd()))
                 .toList();
     }

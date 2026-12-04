@@ -12,6 +12,6 @@ import java.util.UUID;
 public record CreateAppointmentRequest(
         @NotNull(message = "doctorId is required") UUID doctorId,
         @NotNull(message = "date is required") LocalDate date,
-        @NotBlank(message = "startTime is required") String startTime,
+        String startTime,
         @Size(max = 250, message = "reason must be at most 250 characters") String reason) {
 }

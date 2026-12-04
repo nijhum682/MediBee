@@ -60,11 +60,18 @@ public class LiveQueueGatewayClient {
     }
 
     public LiveQueueResult fetchLiveQueue(UUID patientId, UUID appointmentId) {
+        return fetchLiveQueue(patientId, appointmentId, null);
+    }
+
+    public LiveQueueResult fetchLiveQueue(UUID patientId, UUID appointmentId, String token) {
         try {
             LiveQueueStatusView body = client.get()
                     .uri("/api/v1/appointments/{id}/live-queue", appointmentId)
                     .header("X-Patient-Id", patientId.toString())
                     .header("X-User-Role", "PATIENT")
+                    .headers(headers -> {
+                        if (token != null) headers.setBearerAuth(token);
+                    })
                     .retrieve()
                     .body(LiveQueueStatusView.class);
             return new LiveQueueResult(body, null, 200);
