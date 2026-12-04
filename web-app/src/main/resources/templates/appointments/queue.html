@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Serial queue controls')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+    <section class="page-heading">
+        <div class="eyebrow">DOCTOR &amp; ASSISTANT QUEUE WORKSPACE</div>
+        <h1>Serial queue controls.</h1>
+        <p>Open the daily queue session, issue serial numbers for checked-in patients, call next, skip, or complete.</p>
+    </section>
+
+    <section th:if="${authRequired == true}" class="availability-alert" role="alert">
+        <h2>Staff or doctor sign in required</h2>
+        <p>Only the doctor, their assigned assistant, or authorized admin staff may control this queue.</p>
+        <a class="button" href="/login">Go to Login</a>
+    </section>
+
+    <div th:unless="${authRequired == true}">
+        <p th:if="${demoSession}" class="notice">
+            Running in local preview mode as demo assistant for Dr. Amina Rahman (pending Member 1 login-rbac and assignment UI).
+        </p>
+
+        <section th:if="${successMessage != null}" class="notice" role="status">
+            <strong th:text="${successMessage}">Updated</strong>
+        </section>
+
+        <section th:if="${errorMessage != null}" class="availability-alert" role="alert">
+            <h2>Queue action notice</h2>
+            <p th:text="${errorMessage}">Error</p>
+        </section>
+
+        <section class="panel availability-filter">
+            <form method="get" action="/appointments/queue" class="availability-controls">
+                <label>
+                    <span>Queue date</span>
+                    <input type="date" name="date" th:value="${selectedDate}">
+                </label>
+                <div class="availability-submit">
+                    <button type="submit">Load queue</button>
+                </div>
+                <div class="availability-submit">
+                    <a class="outline" href="/appointments/check-in">Go to Check-In</a>
+                </div>
+            </form>
+        </section>
+
+        <div th:if="${board != null}" class="queue-layout">
+            <section class="panel queue-serving-panel">
+                <div class="availability-meta">
+                    <div>
+                        <h2 th:text="${board.doctorName}">Doctor</h2>
+                        <p class="muted" th:text="${board.department + ' • Date: ' + board.date}">Department</p>
+                    </div>
+                    <div class="availability-badges">
+                        <span class="badge" th:text="${'Session: ' + board.sessionStatus}">OPEN</span>
+                        <span class="badge" th:text="${'Next Serial #' + board.nextSerial}">Next Serial #1</span>
+                    </div>
+                </div>
+
+                <div th:if="${!board.sessionExists}" class="notice">
+                    <p>No queue session has been opened for this date yet.</p>
+                    <form method="post" th:action="@{/appointments/queue/sessions}">
+                        <input type="hidden" name="date" th:value="${selectedDate}">
+                        <button type="submit" class="button">Open queue session</button>
+                    </form>
+                </div>
+
+                <div th:if="${board.sessionExists}">
+                    <div class="now-serving-box" th:if="${board.nowServing != null}">
+                        <div class="eyebrow">NOW SERVING</div>
+                        <div class="serving-number" th:text="${'Serial #' + board.nowServing.serialNumber}">Serial #1</div>
+                        <p class="muted"
+                           th:text="${board.nowServing.bookingReference + ' • Slot ' + board.nowServing.slotStart + ' – ' + board.nowServing.slotEnd}">
+                        </p>
+                        <div class="booking-actions">
+                            <form method="post" th:action="@{'/appointments/queue/entries/' + ${board.nowServing.entryId} + '/complete'}">
+                                <input type="hidden" name="date" th:value="${selectedDate}">
+                                <button type="submit" class="button">Complete consultation</button>
+                            </form>
+                            <form method="post" th:action="@{'/appointments/queue/entries/' + ${board.nowServing.entryId} + '/skip'}" class="cancel-inline-form">
+                                <input type="hidden" name="date" th:value="${selectedDate}">
+                                <input type="text" name="reason" maxlength="250" placeholder="Skip reason (optional)">
+                                <button type="submit" class="outline danger-btn">Skip current</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="now-serving-empty" th:if="${board.nowServing == null}">
+                        <p class="muted">No patient is currently being served.</p>
+                        <form method="post" th:action="@{'/appointments/queue/sessions/' + ${board.sessionId} + '/call-next'}">
+                            <input type="hidden" name="date" th:value="${selectedDate}">
+                            <button type="submit" class="button"
+                                    th:disabled="${#lists.isEmpty(board.entries.?[status == 'WAITING'])}">
+                                Call next patient
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <section class="panel" th:if="${!#lists.isEmpty(board.readyForSerial)}">
+                <h2>Checked-in patients ready for serial</h2>
+                <div class="history-list">
+                    <article th:each="appt : ${board.readyForSerial}" class="history-card queue-row">
+                        <div>
+                            <strong th:text="${appt.bookingReference}">MB-DEMO</strong>
+                            <span class="muted" th:text="${' • Slot ' + appt.startTime + ' – ' + appt.endTime}">Slot</span>
+                        </div>
+                        <form method="post" th:action="@{'/appointments/queue/issue/' + ${appt.appointmentId}}">
+                            <input type="hidden" name="date" th:value="${selectedDate}">
+                            <button type="submit" class="button">Issue serial</button>
+                        </form>
+                    </article>
+                </div>
+            </section>
+
+            <section class="panel" th:if="${board.sessionExists}">
+                <h2>Queue entries</h2>
+                <p th:if="${#lists.isEmpty(board.entries)}" class="muted">No serials issued in this session yet.</p>
+                <div th:if="${!#lists.isEmpty(board.entries)}" class="history-list">
+                    <article th:each="entry : ${board.entries}" class="history-card queue-row">
+                        <div>
+                            <strong th:text="${'Serial #' + entry.serialNumber}">Serial #1</strong>
+                            <span class="muted" th:text="${' • ' + entry.bookingReference + ' (' + entry.slotStart + ' – ' + entry.slotEnd + ')'}"></span>
+                        </div>
+                        <div class="queue-entry-actions">
+                            <span class="badge"
+                                  th:classappend="${entry.status == 'SKIPPED' ? ' status-cancelled' : ' status-booked'}"
+                                  th:text="${entry.status}">WAITING</span>
+                            <form th:if="${entry.status == 'WAITING'}"
+                                  method="post"
+                                  th:action="@{'/appointments/queue/entries/' + ${entry.entryId} + '/skip'}">
+                                <input type="hidden" name="date" th:value="${selectedDate}">
+                                <button type="submit" class="outline danger-btn">Skip</button>
+                            </form>
+                        </div>
+                    </article>
+                </div>
+            </section>
+
+            <section class="panel" th:if="${board.sessionExists and !#lists.isEmpty(board.events)}">
+                <h2>Auditable queue events</h2>
+                <ul class="queue-events-list">
+                    <li th:each="ev : ${board.events}">
+                        <span class="badge" th:text="${ev.eventType}">EVENT</span>
+                        <span th:text="${ev.details}">Details</span>
+                        <small class="muted" th:text="${' (' + ev.actorRole + ' • ' + ev.occurredAt + ')'}"></small>
+                    </li>
+                </ul>
+            </section>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

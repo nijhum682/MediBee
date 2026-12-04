@@ -1,0 +1,146 @@
+openapi: 3.0.3
+info:
+  title: MediBee Doctor Availability API
+  version: 0.2.0
+  description: >
+    Contract for feature/doctor-availability (Member 2) and its read-only schedule dependency
+    from identity-staff-service (Member 1). Time zone defaults to Asia/Dhaka and default slot
+    duration is 15 minutes unless overridden by the doctor's published schedule.
+servers:
+  - url: http://localhost:8080
+paths:
+  /api/v1/appointments/availability/doctors:
+    get:
+      summary: List schedulable active doctors for availability selection
+      responses:
+        '200':
+          description: List of approved active doctors
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SchedulableDoctor'
+  /api/v1/appointments/doctors/{doctorId}/availability:
+    get:
+      summary: Calculate available and non-selectable slots for a doctor on a given date
+      parameters:
+        - in: path
+          name: doctorId
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - in: query
+          name: date
+          required: false
+          description: ISO-8601 local date in hospital time zone (defaults to today)
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Doctor availability calculated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoctorAvailabilityResponse'
+        '400':
+          description: Invalid doctor ID, invalid date, or past date requested
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Doctor not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/v1/identity/doctors/{doctorId}/schedule:
+    get:
+      summary: Dependency contract owned by Member 1 (identity-staff-service)
+      parameters:
+        - in: path
+          name: doctorId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Approved doctor status and weekly schedule windows
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoctorScheduleContract'
+components:
+  schemas:
+    SchedulableDoctor:
+      type: object
+      required: [doctorId, doctorName, department, active, slotDurationMinutes]
+      properties:
+        doctorId: { type: string, format: uuid }
+        doctorName: { type: string }
+        department: { type: string }
+        active: { type: boolean }
+        slotDurationMinutes: { type: integer }
+    TimeSlot:
+      type: object
+      required: [startTime, endTime, startAt, endAt, status, selectable]
+      properties:
+        startTime: { type: string, example: "09:00" }
+        endTime: { type: string, example: "09:15" }
+        startAt: { type: string, format: date-time }
+        endAt: { type: string, format: date-time }
+        status:
+          type: string
+          enum: [AVAILABLE, BOOKED, PAST, UNAVAILABLE]
+        selectable: { type: boolean }
+    DoctorAvailabilityResponse:
+      type: object
+      required: [doctorId, doctorName, department, active, date, timeZone, slotDurationMinutes, slots]
+      properties:
+        doctorId: { type: string, format: uuid }
+        doctorName: { type: string }
+        department: { type: string }
+        active: { type: boolean }
+        date: { type: string, format: date }
+        timeZone: { type: string, example: Asia/Dhaka }
+        slotDurationMinutes: { type: integer, example: 15 }
+        message: { type: string, nullable: true }
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimeSlot'
+    DoctorScheduleWindow:
+      type: object
+      required: [dayOfWeek, startTime, endTime]
+      properties:
+        dayOfWeek: { type: string, example: MONDAY }
+        startTime: { type: string, example: "09:00" }
+        endTime: { type: string, example: "12:00" }
+        slotDurationMinutes: { type: integer, nullable: true }
+    DoctorScheduleContract:
+      type: object
+      required: [doctorId, doctorName, department, approved, active, windows]
+      properties:
+        doctorId: { type: string, format: uuid }
+        doctorName: { type: string }
+        department: { type: string }
+        approved: { type: boolean }
+        active: { type: boolean }
+        slotDurationMinutes: { type: integer, nullable: true }
+        windows:
+          type: array
+          items:
+            $ref: '#/components/schemas/DoctorScheduleWindow'
+    ApiError:
+      type: object
+      required: [timestamp, status, error, message, path]
+      properties:
+        timestamp: { type: string, format: date-time }
+        status: { type: integer }
+        error: { type: string }
+        message: { type: string }
+        path: { type: string }
