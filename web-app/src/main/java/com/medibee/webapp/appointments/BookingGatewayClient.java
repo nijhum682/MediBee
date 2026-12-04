@@ -2,16 +2,13 @@ package com.medibee.webapp.appointments;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.net.http.HttpClient;
-import java.time.Duration;
+import com.medibee.webapp.common.GatewayRestClientFactory;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -56,12 +53,9 @@ public class BookingGatewayClient {
     private final ObjectMapper objectMapper;
 
     public BookingGatewayClient(
-            @Value("${medibee.gateway-url}") String gatewayUrl,
+            GatewayRestClientFactory gatewayFactory,
             ObjectMapper objectMapper) {
-        var factory = new JdkClientHttpRequestFactory(
-                HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build());
-        factory.setReadTimeout(Duration.ofSeconds(3));
-        this.client = RestClient.builder().baseUrl(gatewayUrl).requestFactory(factory).build();
+        this.client = gatewayFactory.createAuthenticatedClient();
         this.objectMapper = objectMapper;
     }
 
@@ -85,11 +79,18 @@ public class BookingGatewayClient {
     }
 
     public AppointmentsResult fetchMyAppointments(UUID patientId) {
+        return fetchMyAppointments(patientId, null);
+    }
+
+    public AppointmentsResult fetchMyAppointments(UUID patientId, String token) {
         try {
             AppointmentView[] body = client.get()
                     .uri("/api/v1/appointments/my")
                     .header("X-Patient-Id", patientId.toString())
                     .header("X-User-Role", "PATIENT")
+                    .headers(headers -> {
+                        if (token != null) headers.setBearerAuth(token);
+                    })
                     .retrieve()
                     .body(AppointmentView[].class);
             return new AppointmentsResult(body == null ? List.of() : Arrays.asList(body), null);

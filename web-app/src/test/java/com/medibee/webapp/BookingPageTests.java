@@ -64,8 +64,8 @@ class BookingPageTests {
                         .param("date", "2026-12-02")
                         .param("selectedSlot", "09:00-09:15"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Book your visit.")))
-                .andExpect(content().string(containsString("09:00 – 09:15")));
+                .andExpect(content().string(containsString("Search doctor")))
+                .andExpect(content().string(containsString("Send Request")));
 
         mvc.perform(post("/appointments/book")
                         .with(csrf())
@@ -78,7 +78,8 @@ class BookingPageTests {
 
         mvc.perform(get("/appointments/confirmation/{id}", APPOINTMENT_ID))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("MB-20261202-333333")));
+                .andExpect(content().string(containsString("MB-20261202-333333")))
+                .andExpect(content().string(containsString("Awaiting assistant approval")));
     }
 
     @Test

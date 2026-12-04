@@ -45,7 +45,7 @@ class CheckInPageTests {
     @Test
     void rendersSearchResultsAndProcessesCheckIn() throws Exception {
         when(checkInClient.searchAppointments(eq(ASSISTANT_ID), eq("ASSISTANT"), any(LocalDate.class), eq("MB-20261202")))
-                .thenReturn(new SearchResult(List.of(sampleView("BOOKED", null)), null));
+                .thenReturn(new SearchResult(List.of(sampleView("ACCEPTED", null)), null));
         when(checkInClient.checkIn(ASSISTANT_ID, "ASSISTANT", APPOINTMENT_ID))
                 .thenReturn(new CheckInActionResult(sampleView("CHECKED_IN", Instant.now()), null));
 
