@@ -4,11 +4,13 @@
 <body>
 <header th:replace="~{fragments/layout :: header}"></header>
 <main>
-    <div class="page-heading">
+    <section class="page-heading">
+        <div class="eyebrow">DOCTOR WORKSPACE</div>
         <h1>Doctor Workspace</h1>
         <p class="doctor-assistant-name" th:if="${assignment != null}" th:text="|Assistant · ${assignment.assistantName()}|"></p>
-    </div>
-    <section class="panel">
+    </section>
+
+    <section class="panel" style="margin-top: 1.5rem;">
         <h2>Today's Appointments</h2>
         <p class="muted" th:if="${#lists.isEmpty(upcomingAppointments)}">No upcoming patients today.</p>
         <div class="assistant-request" th:each="appt : ${upcomingAppointments}">
