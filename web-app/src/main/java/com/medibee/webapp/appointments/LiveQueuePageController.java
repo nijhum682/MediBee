@@ -1,6 +1,7 @@
 package com.medibee.webapp.appointments;
 
 import com.medibee.webapp.appointments.LiveQueueGatewayClient.LiveQueueResult;
+import com.medibee.webapp.auth.AuthenticatedUser;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.util.Map;
@@ -48,7 +49,9 @@ public class LiveQueuePageController {
         model.addAttribute("authRequired", false);
         model.addAttribute("demoSession", sessionHelper.isLocalDemoAuthActive(authentication, session));
 
-        LiveQueueResult result = liveQueueClient.fetchLiveQueue(patientId.get(), appointmentId);
+        LiveQueueResult result = authentication != null && authentication.getPrincipal() instanceof AuthenticatedUser user
+                ? liveQueueClient.fetchLiveQueue(patientId.get(), appointmentId, user.accessToken())
+                : liveQueueClient.fetchLiveQueue(patientId.get(), appointmentId);
         if (result.errorMessage() != null || result.status() == null) {
             model.addAttribute("errorMessage", result.errorMessage());
         } else {
@@ -69,7 +72,9 @@ public class LiveQueuePageController {
             return ResponseEntity.status(401).body(Map.of("message", "Patient sign in required"));
         }
 
-        LiveQueueResult result = liveQueueClient.fetchLiveQueue(patientId.get(), appointmentId);
+        LiveQueueResult result = authentication != null && authentication.getPrincipal() instanceof AuthenticatedUser user
+                ? liveQueueClient.fetchLiveQueue(patientId.get(), appointmentId, user.accessToken())
+                : liveQueueClient.fetchLiveQueue(patientId.get(), appointmentId);
         if (result.errorMessage() != null || result.status() == null) {
             return ResponseEntity.status(result.httpStatus())
                     .body(Map.of("message", result.errorMessage()));

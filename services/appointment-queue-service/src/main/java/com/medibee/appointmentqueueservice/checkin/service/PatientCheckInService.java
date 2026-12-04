@@ -21,7 +21,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 /**
- * Enforces assignment authorization and BOOKED -> CHECKED_IN status transitions.
+ * Enforces assignment authorization and ACCEPTED -> CHECKED_IN status transitions.
  */
 @Service
 public class PatientCheckInService {
@@ -72,17 +72,7 @@ public class PatientCheckInService {
     }
 
     public CheckInAppointmentDto checkIn(CallerPrincipal staff, UUID appointmentId) {
-        AppointmentRecord existing = appointmentStore.findById(appointmentId)
-                .orElseThrow(() -> new AppointmentNotFoundException("Appointment not found: " + appointmentId));
-
-        if (staff.role() == UserRole.ASSISTANT) {
-            boolean assigned = assignmentClient.isAssistantAssignedToDoctor(staff.userId(), existing.doctorId());
-            if (!assigned) {
-                throw new ForbiddenBookingException(
-                        "Only the assigned assistant or authorized staff may check in this appointment");
-            }
-        }
-
+        AppointmentRecord existing = verifyAppointment(staff, appointmentId);
         LocalDate today = LocalDate.now(hospitalClock.withZone(ZoneId.of(properties.getZoneId())));
         if (existing.appointmentDate().isBefore(today)) {
             throw new InvalidAvailabilityRequestException(
@@ -92,7 +82,7 @@ public class PatientCheckInService {
         if (existing.status() == AppointmentStatus.CHECKED_IN) {
             throw new SlotConflictException("Appointment is already checked in");
         }
-        if (existing.status() != AppointmentStatus.BOOKED) {
+        if (existing.status() != AppointmentStatus.ACCEPTED) {
             throw new SlotConflictException(
                     "Invalid check-in transition from status " + existing.status());
         }
@@ -100,6 +90,40 @@ public class PatientCheckInService {
         AppointmentRecord updated = appointmentStore.saveCheckIn(
                 appointmentId, staff.userId(), hospitalClock.instant());
         return toDto(updated);
+    }
+
+    public CheckInAppointmentDto accept(CallerPrincipal staff, UUID appointmentId) {
+        AppointmentRecord existing = verifyAppointment(staff, appointmentId);
+        if (existing.status() == AppointmentStatus.ACCEPTED) return toDto(existing);
+        if (existing.slotStart() == null) {
+            throw new SlotConflictException("Choose a schedule window to approve this request");
+        }
+        return toDto(appointmentStore.transitionQueueStatus(appointmentId,
+                AppointmentStatus.BOOKED, AppointmentStatus.ACCEPTED, hospitalClock.instant()));
+    }
+
+    public CheckInAppointmentDto reject(CallerPrincipal staff, UUID appointmentId) {
+        AppointmentRecord existing = verifyAppointment(staff, appointmentId);
+        if (existing.status() == AppointmentStatus.REJECTED) {
+            return toDto(existing);
+        }
+        return toDto(appointmentStore.transitionQueueStatus(appointmentId,
+                AppointmentStatus.BOOKED, AppointmentStatus.REJECTED, hospitalClock.instant()));
+    }
+
+    private AppointmentRecord verifyAppointment(CallerPrincipal staff, UUID appointmentId) {
+        AppointmentRecord existing = appointmentStore.findById(appointmentId)
+                .orElseThrow(() -> new AppointmentNotFoundException("Appointment not found: " + appointmentId));
+
+        if (staff.role() == UserRole.ASSISTANT) {
+            boolean assigned = assignmentClient.isAssistantAssignedToDoctor(staff.userId(), existing.doctorId());
+            if (!assigned) {
+                throw new ForbiddenBookingException(
+                        "Only the assigned assistant or authorized staff may manage this appointment");
+            }
+        }
+
+        return existing;
     }
 
     private CheckInAppointmentDto toDto(AppointmentRecord record) {
@@ -111,8 +135,8 @@ public class PatientCheckInService {
                 record.department(),
                 record.patientId(),
                 record.appointmentDate(),
-                record.slotStart().format(TIME_FORMAT),
-                record.slotEnd().format(TIME_FORMAT),
+                record.slotStart() == null ? null : record.slotStart().format(TIME_FORMAT),
+                record.slotEnd() == null ? null : record.slotEnd().format(TIME_FORMAT),
                 record.timeZone(),
                 record.status(),
                 record.reason(),

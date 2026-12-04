@@ -81,7 +81,7 @@ public class InMemoryQueueStore implements QueueStore {
                 throw new SlotConflictException("Serial already issued for this appointment");
             }
             appointmentStore.transitionQueueStatus(
-                    appointment.id(), AppointmentStatus.CHECKED_IN, AppointmentStatus.IN_QUEUE, now);
+                    appointment.id(), appointment.status(), AppointmentStatus.IN_QUEUE, now);
 
             QueueSessionRecord session = getOrCreateInternal(doctorId, date, actor, now);
             int serialNumber = session.nextSerial();

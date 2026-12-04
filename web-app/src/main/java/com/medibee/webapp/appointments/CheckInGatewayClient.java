@@ -2,15 +2,12 @@ package com.medibee.webapp.appointments;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.net.http.HttpClient;
-import java.time.Duration;
+import com.medibee.webapp.common.GatewayRestClientFactory;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -49,12 +46,9 @@ public class CheckInGatewayClient {
     private final ObjectMapper objectMapper;
 
     public CheckInGatewayClient(
-            @Value("${medibee.gateway-url}") String gatewayUrl,
+            GatewayRestClientFactory gatewayFactory,
             ObjectMapper objectMapper) {
-        var factory = new JdkClientHttpRequestFactory(
-                HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build());
-        factory.setReadTimeout(Duration.ofSeconds(3));
-        this.client = RestClient.builder().baseUrl(gatewayUrl).requestFactory(factory).build();
+        this.client = gatewayFactory.createAuthenticatedClient();
         this.objectMapper = objectMapper;
     }
 
@@ -82,11 +76,27 @@ public class CheckInGatewayClient {
     }
 
     public CheckInActionResult checkIn(UUID staffId, String role, UUID appointmentId) {
+        return updateAppointment(staffId, role, appointmentId, "check-in", null);
+    }
+
+    public CheckInActionResult accept(UUID staffId, String role, UUID appointmentId, String token) {
+        return updateAppointment(staffId, role, appointmentId, "accept", token);
+    }
+
+    public CheckInActionResult reject(UUID staffId, String role, UUID appointmentId, String token) {
+        return updateAppointment(staffId, role, appointmentId, "reject", token);
+    }
+
+    private CheckInActionResult updateAppointment(UUID staffId, String role, UUID appointmentId,
+            String action, String token) {
         try {
             CheckInAppointmentView updated = client.post()
-                    .uri("/api/v1/appointments/{id}/check-in", appointmentId)
+                    .uri("/api/v1/appointments/{id}/{action}", appointmentId, action)
                     .header("X-Staff-Id", staffId.toString())
                     .header("X-User-Role", role)
+                    .headers(headers -> {
+                        if (token != null) headers.setBearerAuth(token);
+                    })
                     .retrieve()
                     .body(CheckInAppointmentView.class);
             return new CheckInActionResult(updated, null);
