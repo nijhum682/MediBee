@@ -73,7 +73,7 @@ public class BookingPageController {
     public String submitBooking(
             @RequestParam String doctorId,
             @RequestParam String date,
-            @RequestParam String startTime,
+            @RequestParam(required = false) String startTime,
             @RequestParam(required = false) String reason,
             Authentication authentication,
             HttpSession session,
@@ -102,7 +102,7 @@ public class BookingPageController {
 
         BookingResult result = bookingClient.createAppointment(
                 patientId.get(),
-                new CreateBookingPayload(parsedDoctorId, parsedDate, startTime.trim(), reason));
+                new CreateBookingPayload(parsedDoctorId, parsedDate, startTime == null ? null : startTime.trim(), reason));
 
         if (result.errorMessage() != null || result.appointment() == null) {
             model.addAttribute("errorMessage", result.errorMessage());

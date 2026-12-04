@@ -5,6 +5,8 @@ package com.medibee.appointmentqueueservice.domain;
  */
 public enum AppointmentStatus {
     BOOKED,
+    ACCEPTED,
+    REJECTED,
     CHECKED_IN,
     IN_QUEUE,
     COMPLETED,

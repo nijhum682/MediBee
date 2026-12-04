@@ -259,6 +259,7 @@ class SerialQueueServiceTest {
         AppointmentSummaryDto booked = bookingService.createAppointment(
                 UUID.randomUUID(),
                 new CreateAppointmentRequest(doctorId, VISIT_DATE, slotStart, "Checkup"));
+        checkInService.accept(assistant, booked.appointmentId());
         checkInService.checkIn(assistant, booked.appointmentId());
         return booked.appointmentId();
     }
