@@ -30,6 +30,7 @@ public class SecurityConfig {
                                 "/register/doctor",
                                 "/register/assistant",
                                 "/doctors",
+                                "/doctors/**",
                                 "/css/**",
                                 "/images/**",
                                 "/actuator/health",
