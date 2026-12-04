@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('My Prescriptions')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main>
+    <div class="page-heading patient-header">
+        <div>
+            <span class="eyebrow">PATIENT PORTAL</span>
+            <h1>My Prescriptions</h1>
+            <p>View and download electronic prescriptions issued by your doctors.</p>
+        </div>
+        <div class="patient-actions">
+            <a class="outline" href="/patient/dashboard">Back to Dashboard</a>
+        </div>
+    </div>
+
+    <section class="panel">
+        <p class="muted" th:if="${#lists.isEmpty(prescriptions)}">You have no prescriptions yet.</p>
+        <div class="history-block" th:each="rx : ${prescriptions}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;">
+                <div>
+                    <strong th:text="${rx['doctorName'] ?: 'Attending Physician'}">Doctor</strong>
+                    <span class="badge" th:if="${rx['referenceCode'] != null}" th:text="${rx['referenceCode']}"></span>
+                    <small class="muted" style="display:block;"
+                           th:text="(${rx['issuedAt'] != null} ? ${#strings.substring(rx['issuedAt'], 0, 10)} : '') + (${rx['diagnosisSummary'] != null} ? ' · ' + ${rx['diagnosisSummary']} : '')"></small>
+                </div>
+                <div class="patient-actions">
+                    <a class="outline" th:href="@{'/patient/prescriptions/' + ${rx['id']}}">Open Prescription</a>
+                    <a class="button" th:href="@{'/patient/prescriptions/' + ${rx['id']} + '/pdf'}">Download PDF</a>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

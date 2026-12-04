@@ -1,5 +1,6 @@
 package com.medibee.webapp.vitals;
 
+import com.medibee.webapp.appointments.StaffSessionHelper;
 import jakarta.servlet.http.HttpSession;
 import java.time.Duration;
 import java.util.LinkedHashMap;
@@ -8,6 +9,7 @@ import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -29,16 +31,21 @@ public class AssistantVitalsController {
     private static final String DEMO_APPOINTMENT_ID = "44444444-4444-4444-4444-444444444444";
 
     private final RestClient client;
+    private final StaffSessionHelper staffSessionHelper;
 
-    public AssistantVitalsController(@Value("${medibee.gateway-url}") String gatewayUrl) {
+    public AssistantVitalsController(
+            @Value("${medibee.gateway-url}") String gatewayUrl,
+            StaffSessionHelper staffSessionHelper) {
         var factory = new JdkClientHttpRequestFactory(
                 java.net.http.HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build());
         factory.setReadTimeout(Duration.ofSeconds(3));
         this.client = RestClient.builder().baseUrl(gatewayUrl).requestFactory(factory).build();
+        this.staffSessionHelper = staffSessionHelper;
     }
 
     @GetMapping("/vitals")
     public String vitalsPage(
+            Authentication authentication,
             HttpSession session,
             @RequestParam(required = false) String appointmentId,
             Model model) {
@@ -48,7 +55,7 @@ public class AssistantVitalsController {
         VitalSignForm form = new VitalSignForm();
         form.setAppointmentId(targetAppointmentId);
 
-        String assistantId = resolveAssistantId(session);
+        String assistantId = resolveAssistantId(authentication, session);
         Map<?, ?> existing = fetchVitals(assistantId, targetAppointmentId);
         if (existing != null) {
             form.setSystolicBp(asInt(existing.get("systolicBp")));
@@ -60,6 +67,7 @@ public class AssistantVitalsController {
             if (existing.get("weightKg") != null) {
                 form.setWeightKg(new java.math.BigDecimal(existing.get("weightKg").toString()));
             }
+            form.setSymptoms(existing.get("symptoms") != null ? existing.get("symptoms").toString() : null);
             form.setNotes(existing.get("notes") != null ? existing.get("notes").toString() : null);
         }
 
@@ -70,6 +78,7 @@ public class AssistantVitalsController {
 
     @PostMapping("/vitals")
     public String submitVitals(
+            Authentication authentication,
             HttpSession session,
             @ModelAttribute("vitalForm") VitalSignForm form,
             Model model) {
@@ -89,13 +98,14 @@ public class AssistantVitalsController {
             return "assistant/vitals";
         }
 
-        String assistantId = resolveAssistantId(session);
+        String assistantId = resolveAssistantId(authentication, session);
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("systolicBp", form.getSystolicBp());
         payload.put("diastolicBp", form.getDiastolicBp());
         payload.put("pulseBpm", form.getPulseBpm());
         payload.put("temperatureCelsius", form.getTemperatureCelsius());
         payload.put("weightKg", form.getWeightKg());
+        payload.put("symptoms", form.getSymptoms());
         payload.put("notes", form.getNotes());
 
         try {
@@ -131,9 +141,13 @@ public class AssistantVitalsController {
         }
     }
 
-    private String resolveAssistantId(HttpSession session) {
-        Object userId = session.getAttribute("MEDIBEE_USER_ID");
-        return userId != null ? userId.toString() : DEMO_ASSISTANT_ID;
+    private String resolveAssistantId(Authentication authentication, HttpSession session) {
+        return staffSessionHelper.resolveQueueOperator(authentication, session)
+                .map(p -> p.staffId().toString())
+                .orElseGet(() -> {
+                    Object userId = session.getAttribute("MEDIBEE_USER_ID");
+                    return userId != null ? userId.toString() : DEMO_ASSISTANT_ID;
+                });
     }
 
     private Integer asInt(Object value) {
