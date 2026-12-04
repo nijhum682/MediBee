@@ -9,7 +9,7 @@
         <div>
             <span class="eyebrow">PATIENT PORTAL</span>
             <h1 th:text="${profile != null} ? 'Welcome, ' + ${profile['fullName']} : 'Patient Dashboard'">Patient Dashboard</h1>
-            <p>Your health summary, upcoming visits, and prescriptions in one place.</p>
+            <p>Your Patient Portal health summary, upcoming visits, and prescriptions in one place.</p>
         </div>
         <div class="patient-actions">
             <a class="outline" href="/patient/profile" th:if="${!profileComplete}">Complete Profile</a>
