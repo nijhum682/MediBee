@@ -28,7 +28,18 @@ public class AppointmentSecurityConfig {
                         .accessDeniedHandler((req, res, deniedEx) ->
                                 res.sendError(HttpServletResponse.SC_FORBIDDEN, "Forbidden")))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/actuator/health", "/api/v1/appointments/status").permitAll()
+                        .requestMatchers(
+                                "/actuator/health",
+                                "/api/v1/appointments/status",
+                                "/api/v1/appointments",
+                                "/api/v1/appointments/availability/**",
+                                "/api/v1/appointments/doctors/**",
+                                "/api/v1/appointments/my",
+                                "/api/v1/appointments/check-in/**",
+                                "/api/v1/appointments/queues/**",
+                                "/api/v1/appointments/{appointmentId:[0-9a-fA-F-]+}",
+                                "/api/v1/appointments/*/*")
+                        .permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();

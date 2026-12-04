@@ -38,8 +38,8 @@ public class ConsultationService {
         AppointmentSummary appointment = clinicalAuthClient.verifyAppointment(appointmentId)
                 .orElseThrow(() -> new NotFoundException("Appointment not found: " + appointmentId));
 
-        if ("CANCELLED".equalsIgnoreCase(appointment.status())) {
-            throw new BadRequestException("Cannot record consultation for a cancelled appointment");
+        if ("CANCELLED".equalsIgnoreCase(appointment.status()) || "REJECTED".equalsIgnoreCase(appointment.status())) {
+            throw new BadRequestException("Cannot record consultation for a cancelled or declined appointment");
         }
 
         if (!actor.userId().equals(appointment.doctorIdentityId())) {

@@ -41,8 +41,8 @@ public class VitalSignService {
         AppointmentSummary appointment = clinicalAuthClient.verifyAppointment(appointmentId)
                 .orElseThrow(() -> new NotFoundException("Appointment not found: " + appointmentId));
 
-        if ("CANCELLED".equalsIgnoreCase(appointment.status())) {
-            throw new BadRequestException("Cannot record vitals for a cancelled appointment");
+        if ("CANCELLED".equalsIgnoreCase(appointment.status()) || "REJECTED".equalsIgnoreCase(appointment.status())) {
+            throw new BadRequestException("Cannot record vitals for a cancelled or declined appointment");
         }
 
         if (!clinicalAuthClient.isAssistantAssignedToDoctor(actor.userId(), appointment.doctorIdentityId())) {
@@ -67,6 +67,7 @@ public class VitalSignService {
         vitalSign.setPulseBpm(request.pulseBpm());
         vitalSign.setTemperatureCelsius(request.temperatureCelsius());
         vitalSign.setWeightKg(request.weightKg());
+        vitalSign.setSymptoms(request.symptoms() == null || request.symptoms().isBlank() ? null : request.symptoms().trim());
         vitalSign.setNotes(request.notes() == null || request.notes().isBlank() ? null : request.notes().trim());
         vitalSign.setUpdatedAt(now);
 
