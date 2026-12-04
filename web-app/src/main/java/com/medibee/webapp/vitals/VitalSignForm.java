@@ -13,6 +13,7 @@ public class VitalSignForm {
     private Integer pulseBpm;
     private BigDecimal temperatureCelsius;
     private BigDecimal weightKg;
+    private String symptoms;
     private String notes;
 
     public String getAppointmentId() { return appointmentId; }
@@ -32,6 +33,9 @@ public class VitalSignForm {
 
     public BigDecimal getWeightKg() { return weightKg; }
     public void setWeightKg(BigDecimal weightKg) { this.weightKg = weightKg; }
+
+    public String getSymptoms() { return symptoms; }
+    public void setSymptoms(String symptoms) { this.symptoms = symptoms; }
 
     public String getNotes() { return notes; }
     public void setNotes(String notes) { this.notes = notes; }

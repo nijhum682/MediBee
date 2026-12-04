@@ -1,56 +1,129 @@
 package com.medibee.webapp.auth;
 
 import com.medibee.webapp.admin.AdminStaffClient;
+import com.medibee.webapp.appointments.CheckInGatewayClient;
+import com.medibee.webapp.appointments.QueueGatewayClient;
 import jakarta.servlet.http.HttpServletResponse;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
 public class DashboardController {
 
     private final IdentityAuthClient identityAuthClient;
     private final AdminStaffClient adminStaffClient;
+    private final StaffWorkspaceGatewayClient workspaceClient;
+    private final CheckInGatewayClient checkInGatewayClient;
+    private final QueueGatewayClient queueGatewayClient;
+    private final ZoneId hospitalZone;
+    private final AssistantWorkflowController assistantWorkflow;
 
     public DashboardController(
             IdentityAuthClient identityAuthClient,
-            AdminStaffClient adminStaffClient) {
+            AdminStaffClient adminStaffClient,
+            StaffWorkspaceGatewayClient workspaceClient,
+            CheckInGatewayClient checkInGatewayClient,
+            QueueGatewayClient queueGatewayClient,
+            AssistantWorkflowController assistantWorkflow,
+            @Value("${medibee.appointments.zone-id:Asia/Dhaka}") String zoneId) {
         this.identityAuthClient = identityAuthClient;
         this.adminStaffClient = adminStaffClient;
-    }
-
-    @GetMapping("/patient/dashboard")
-    public String patientDashboard(@AuthenticationPrincipal AuthenticatedUser user, Model model) {
-        return renderDashboard(
-                model,
-                user,
-                "Patient Portal",
-                "Book appointments, track your queue position, and view prescriptions.",
-                "/api/v1/identity/patient/me/summary");
+        this.workspaceClient = workspaceClient;
+        this.checkInGatewayClient = checkInGatewayClient;
+        this.queueGatewayClient = queueGatewayClient;
+        this.assistantWorkflow = assistantWorkflow;
+        this.hospitalZone = ZoneId.of(zoneId);
     }
 
     @GetMapping("/doctor/dashboard")
     public String doctorDashboard(@AuthenticationPrincipal AuthenticatedUser user, Model model) {
-        return renderDashboard(
-                model,
-                user,
-                "Doctor Workspace",
-                "Manage your consultation queue, patient vitals, and prescriptions.",
-                "/api/v1/identity/staff/me/summary");
+        String token = user != null ? user.accessToken() : null;
+        var assignment = workspaceClient.fetchMyAssignment(token);
+        var upcoming = workspaceClient.fetchDoctorUpcomingAppointments(user, LocalDate.now(hospitalZone));
+        var previousHistory = workspaceClient.fetchDoctorCompletedVisits(user);
+        Map<java.util.UUID, String> patientNames = new java.util.HashMap<>();
+        java.util.stream.Stream.concat(
+                upcoming.stream().map(StaffWorkspaceGatewayClient.DoctorUpcomingAppointmentView::patientId),
+                previousHistory.stream().map(StaffWorkspaceGatewayClient.DoctorVisitHistoryView::patientIdentityId))
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .forEach(patientId -> patientNames.put(patientId, workspaceClient.fetchPatientName(user, patientId)));
+        model.addAttribute("assignment", assignment.orElse(null));
+        model.addAttribute("upcomingAppointments", upcoming);
+        model.addAttribute("patientNames", patientNames);
+        model.addAttribute("previousHistory", previousHistory);
+        return "doctor/dashboard";
     }
 
     @GetMapping("/assistant/dashboard")
-    public String assistantDashboard(@AuthenticationPrincipal AuthenticatedUser user, Model model) {
-        return renderDashboard(
-                model,
-                user,
-                "Medical Assistant Workspace",
-                "Assist with patient check-ins, vitals recording, and queue flow.",
-                "/api/v1/identity/staff/me/summary");
+    public String assistantDashboard(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @RequestParam(required = false) String date,
+            @RequestParam(required = false) java.util.UUID symptomAppointment,
+            Model model) {
+        LocalDate targetDate = parseDate(date);
+        String token = user != null ? user.accessToken() : null;
+        Map<String, Object> summary = user != null
+                ? identityAuthClient.fetchProtectedSummary("/api/v1/identity/staff/me/summary", token)
+                : Map.of();
+        Optional<StaffWorkspaceGatewayClient.MyAssignmentView> assignment = workspaceClient.fetchMyAssignment(token);
+
+        CheckInGatewayClient.SearchResult appointmentRequests = new CheckInGatewayClient.SearchResult(List.of(), null);
+        QueueGatewayClient.BoardResult queueResult = new QueueGatewayClient.BoardResult(null, null);
+        if (user != null && user.id() != null && assignment.isPresent()) {
+            appointmentRequests = checkInGatewayClient.searchAppointments(user.id(), "ASSISTANT", targetDate, null);
+            queueResult = queueGatewayClient.fetchCurrentBoard(user.id(), "ASSISTANT", targetDate);
+        }
+
+        model.addAttribute("dashboardHeading", "Medical Assistant Workspace");
+        model.addAttribute("dashboardSubtitle", "Assist your assigned doctor with appointment requests, check-ins, and queue flow.");
+        model.addAttribute("serviceSummary", summary);
+        model.addAttribute("selectedDate", targetDate.toString());
+        model.addAttribute("assignment", assignment.orElse(null));
+        model.addAttribute("appointmentRequests", appointmentRequests.appointments());
+        model.addAttribute("requestsError", appointmentRequests.errorMessage());
+        var symptomPatients = appointmentRequests.appointments().stream()
+                .filter(appointment -> List.of("ACCEPTED", "CHECKED_IN", "IN_QUEUE", "COMPLETED").contains(appointment.status()))
+                .toList();
+        var selectedVisit = symptomPatients.stream()
+                .filter(appointment -> appointment.appointmentId().equals(symptomAppointment))
+                .findFirst().orElse(null);
+        model.addAttribute("symptomPatients", symptomPatients);
+        model.addAttribute("selectedSymptomVisit", selectedVisit);
+        model.addAttribute("symptomLines", selectedVisit == null ? List.of()
+                : assistantWorkflow.loadSymptoms(selectedVisit.appointmentId()).lines().filter(line -> !line.isBlank()).toList());
+        var schedules = assignment.isPresent() ? assistantWorkflow.loadSchedules() : List.<AssistantWorkflowController.ScheduleView>of();
+        model.addAttribute("schedules", schedules);
+        model.addAttribute("weekdays", java.time.DayOfWeek.values());
+        model.addAttribute("dateWindows", schedules.stream()
+                .filter(window -> window.active() && window.dayOfWeek() == targetDate.getDayOfWeek())
+                .toList());
+        model.addAttribute("queueBoard", queueResult.board());
+        model.addAttribute("queueError", queueResult.errorMessage());
+        return "assistant/dashboard";
+    }
+
+    private LocalDate parseDate(String rawDate) {
+        LocalDate today = LocalDate.now(hospitalZone);
+        if (rawDate == null || rawDate.isBlank()) {
+            return today;
+        }
+        try {
+            return LocalDate.parse(rawDate.trim());
+        } catch (DateTimeParseException ex) {
+            return today;
+        }
     }
 
     @GetMapping("/admin/dashboard")
@@ -74,20 +147,5 @@ public class DashboardController {
     public String accessDenied(HttpServletResponse response) {
         response.setStatus(HttpStatus.FORBIDDEN.value());
         return "auth/access-denied";
-    }
-
-    private String renderDashboard(
-            Model model,
-            AuthenticatedUser user,
-            String heading,
-            String subtitle,
-            String apiPath) {
-        Map<String, Object> summary = user != null
-                ? identityAuthClient.fetchProtectedSummary(apiPath, user.accessToken())
-                : Map.of();
-        model.addAttribute("dashboardHeading", heading);
-        model.addAttribute("dashboardSubtitle", subtitle);
-        model.addAttribute("serviceSummary", summary);
-        return "dashboard/role-dashboard";
     }
 }
