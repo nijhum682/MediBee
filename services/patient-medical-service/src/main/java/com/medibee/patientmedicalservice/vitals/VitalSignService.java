@@ -67,7 +67,6 @@ public class VitalSignService {
         vitalSign.setPulseBpm(request.pulseBpm());
         vitalSign.setTemperatureCelsius(request.temperatureCelsius());
         vitalSign.setWeightKg(request.weightKg());
-        vitalSign.setSymptoms(request.symptoms() == null || request.symptoms().isBlank() ? null : request.symptoms().trim());
         vitalSign.setNotes(request.notes() == null || request.notes().isBlank() ? null : request.notes().trim());
         vitalSign.setUpdatedAt(now);
 
