@@ -141,6 +141,12 @@ public class InMemoryQueueStore implements QueueStore {
     }
 
     @Override
+    public Optional<QueueEntryDto> findEntryByAppointmentId(UUID appointmentId) {
+        UUID entryId = entryIdByAppointment.get(appointmentId);
+        return entryId == null ? Optional.empty() : Optional.ofNullable(entriesById.get(entryId));
+    }
+
+    @Override
     public QueueEntryDto markServing(UUID sessionId, UUID entryId, CallerPrincipal actor, Instant now) {
         synchronized (queueLock) {
             boolean alreadyServing = entriesById.values().stream()
