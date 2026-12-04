@@ -27,7 +27,29 @@ public class SecurityConfig {
                                 "/about",
                                 "/login",
                                 "/register",
+                                "/register/doctor",
+                                "/register/assistant",
                                 "/doctors",
+                                "/doctors/**",
+                                "/availability",
+                                "/appointments/book",
+                                "/appointments/confirmation/**",
+                                "/appointments/my",
+                                "/appointments/*/cancel",
+                                "/appointments/*/track",
+                                "/appointments/*/track/status",
+                                "/appointments/check-in",
+                                "/appointments/check-in/**",
+                                "/appointments/queue",
+                                "/appointments/queue/**",
+                                "/assistant",
+                                "/assistant/api/ask",
+                                "/assistant/vitals",
+                                "/patient/dashboard",
+                                "/patient/profile",
+                                "/patient/prescriptions/**",
+                                "/doctor/consultations",
+                                "/doctor/prescriptions",
                                 "/css/**",
                                 "/images/**",
                                 "/actuator/health",
@@ -37,6 +59,7 @@ public class SecurityConfig {
                         .requestMatchers("/patient/**").hasRole("PATIENT")
                         .requestMatchers("/doctor/**").hasRole("DOCTOR")
                         .requestMatchers("/assistant/**").hasRole("ASSISTANT")
+                        .requestMatchers("/staff/**").hasAnyRole("DOCTOR", "ASSISTANT")
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .anyRequest().denyAll())
                 .formLogin(f -> f

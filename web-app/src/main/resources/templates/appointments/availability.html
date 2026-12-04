@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Doctor availability')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+    <section class="page-heading">
+        <div class="eyebrow">APPOINTMENT SCHEDULING</div>
+        <h1>Check doctor availability.</h1>
+        <p>Select an approved specialist and date to view real-time open slots. Unavailable and past slots are locked.</p>
+    </section>
+
+    <section class="panel availability-filter">
+        <form id="availability-filter-form" method="get" action="/availability" class="availability-controls">
+            <label>
+                <span>Doctor</span>
+                <select name="doctorId" id="doctor-select" th:disabled="${#lists.isEmpty(doctors)}">
+                    <option th:if="${#lists.isEmpty(doctors)}" value="">No doctors available</option>
+                    <option th:each="doc : ${doctors}"
+                            th:value="${doc.doctorId}"
+                            th:text="${doc.doctorName + ' — ' + doc.department}"
+                            th:selected="${doc.doctorId.toString() == selectedDoctorId}">
+                    </option>
+                </select>
+            </label>
+            <label>
+                <span>Appointment date</span>
+                <input type="date" name="date" id="date-select"
+                       th:value="${selectedDate}" th:attr="min=${today},max=${maxDate}">
+            </label>
+            <div class="availability-submit">
+                <button type="submit" id="check-slots-btn">Check slots</button>
+            </div>
+        </form>
+        <div id="availability-loading" class="availability-loading" hidden aria-live="polite">
+            Loading doctor schedule and available slots…
+        </div>
+    </section>
+
+    <section th:if="${errorMessage != null}" class="availability-alert" role="alert">
+        <h2>Unable to load slots</h2>
+        <p th:text="${errorMessage}">Service error</p>
+    </section>
+
+    <section th:if="${errorMessage == null and #lists.isEmpty(doctors)}" class="directory-empty" aria-labelledby="empty-doctors">
+        <h2 id="empty-doctors">No active doctors available</h2>
+        <p>Approved doctor schedules will appear here once published by Identity &amp; Staff.</p>
+    </section>
+
+    <section th:if="${availability != null}" class="panel availability-results">
+        <div class="availability-meta">
+            <div>
+                <h2 th:text="${availability.doctorName}">Doctor Name</h2>
+                <p class="muted" th:text="${availability.department + ' • Date: ' + availability.date}">Department</p>
+            </div>
+            <div class="availability-badges">
+                <span class="badge" th:text="${'Time zone: ' + availability.timeZone}">Time zone</span>
+                <span class="badge" th:text="${availability.slotDurationMinutes + ' min / slot'}">15 min</span>
+            </div>
+        </div>
+
+        <div th:if="${!availability.active or #lists.isEmpty(availability.slots)}" class="notice">
+            <strong th:text="${availability.active ? 'No slots published' : 'Doctor unavailable'}">Unavailable</strong>
+            <span th:text="${availability.message != null ? ' — ' + availability.message : ''}"></span>
+        </div>
+
+        <form th:if="${availability.active and !#lists.isEmpty(availability.slots)}"
+              method="get" action="/appointments/book" class="slot-selector-form">
+            <input type="hidden" name="doctorId" th:value="${availability.doctorId}">
+            <input type="hidden" name="date" th:value="${availability.date}">
+
+            <div class="slot-legend">
+                <span><i class="dot dot-available"></i> Available</span>
+                <span><i class="dot dot-booked"></i> Booked</span>
+                <span><i class="dot dot-past"></i> Past</span>
+            </div>
+
+            <div class="slot-grid" role="radiogroup" aria-label="Appointment time slots">
+                <label th:each="slot : ${availability.slots}"
+                       class="slot-card"
+                       th:classappend="${slot.selectable ? ' slot-available' : (slot.status == 'BOOKED' ? ' slot-booked' : ' slot-past')}">
+                    <input type="radio"
+                           name="selectedSlot"
+                           th:value="${slot.startTime + '-' + slot.endTime}"
+                           th:disabled="${!slot.selectable}"
+                           th:checked="${selectedSlot == (slot.startTime + '-' + slot.endTime) and slot.selectable}">
+                    <span class="slot-time" th:text="${slot.startTime + ' – ' + slot.endTime}">09:00 – 09:15</span>
+                    <span class="slot-status" th:text="${slot.status}">AVAILABLE</span>
+                </label>
+            </div>
+
+            <div th:if="${availability.message != null}" class="notice" th:text="${availability.message}"></div>
+
+            <div class="slot-actions">
+                <button type="submit" id="confirm-slot-btn"
+                        th:disabled="${#lists.isEmpty(availability.slots.?[selectable])}">
+                    Continue to booking
+                </button>
+                <a class="outline" href="/appointments/my">My Appointments</a>
+                <p id="selected-slot-preview" class="muted"
+                   th:text="${selectedSlot != null ? 'Selected slot: ' + selectedSlot + ' (' + availability.timeZone + ').' : 'Choose an available green slot above, then continue to booking.'}">
+                </p>
+            </div>
+        </form>
+    </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<script>
+    (function () {
+        var form = document.getElementById('availability-filter-form');
+        var loading = document.getElementById('availability-loading');
+        var doctorSelect = document.getElementById('doctor-select');
+        var dateSelect = document.getElementById('date-select');
+        if (form && loading) {
+            form.addEventListener('submit', function () {
+                loading.hidden = false;
+            });
+            if (doctorSelect) {
+                doctorSelect.addEventListener('change', function () {
+                    loading.hidden = false;
+                    form.submit();
+                });
+            }
+            if (dateSelect) {
+                dateSelect.addEventListener('change', function () {
+                    loading.hidden = false;
+                    form.submit();
+                });
+            }
+        }
+    })();
+</script>
+</body>
+</html>
