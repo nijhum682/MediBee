@@ -420,21 +420,10 @@ public class DoctorDirectoryService {
     }
 
     static String formatBmdcForPublic(String bmdcNumber, BmdcVisibilityPolicy policy) {
-        if (bmdcNumber == null || bmdcNumber.isBlank() || policy == BmdcVisibilityPolicy.HIDDEN) {
+        if (policy == null) {
             return null;
         }
-        if (policy == BmdcVisibilityPolicy.SHOW_PUBLIC) {
-            return bmdcNumber;
-        }
-        String trimmed = bmdcNumber.trim();
-        if (trimmed.length() <= 4) {
-            return "••••";
-        }
-        String suffix = trimmed.substring(trimmed.length() - 4);
-        if (trimmed.toUpperCase(Locale.ROOT).startsWith("BMDC-")) {
-            return "BMDC-••••-" + suffix;
-        }
-        return "••••" + suffix;
+        return policy.format(bmdcNumber);
     }
 
     private DepartmentResponse toDepartmentResponse(Department department) {

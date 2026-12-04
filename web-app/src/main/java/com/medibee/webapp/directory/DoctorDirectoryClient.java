@@ -1,8 +1,8 @@
 package com.medibee.webapp.directory;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.medibee.webapp.common.GatewayRestClientFactory;
 import java.time.DayOfWeek;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalTime;
 import java.util.LinkedHashMap;
@@ -10,11 +10,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
@@ -27,12 +25,9 @@ public class DoctorDirectoryClient {
     private final ObjectMapper objectMapper;
 
     public DoctorDirectoryClient(
-            @Value("${medibee.gateway-url}") String gatewayUrl,
+            GatewayRestClientFactory clientFactory,
             ObjectMapper objectMapper) {
-        var factory = new JdkClientHttpRequestFactory(
-                java.net.http.HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build());
-        factory.setReadTimeout(Duration.ofSeconds(3));
-        this.restClient = RestClient.builder().baseUrl(gatewayUrl).requestFactory(factory).build();
+        this.restClient = clientFactory.createClient();
         this.objectMapper = objectMapper;
     }
 

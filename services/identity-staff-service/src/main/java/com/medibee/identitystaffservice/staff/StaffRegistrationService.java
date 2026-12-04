@@ -18,14 +18,14 @@ public class StaffRegistrationService {
     private final StaffAccountStore accountStore;
     private final AuthAccountStore authAccountStore;
     private final StaffDocumentStore documentStore;
-    private final DocumentStorageService documentStorageService;
+    private final DocumentStorage documentStorageService;
     private final PasswordEncoder passwordEncoder;
 
     public StaffRegistrationService(
             StaffAccountStore accountStore,
             AuthAccountStore authAccountStore,
             StaffDocumentStore documentStore,
-            DocumentStorageService documentStorageService,
+            DocumentStorage documentStorageService,
             PasswordEncoder passwordEncoder) {
         this.accountStore = accountStore;
         this.authAccountStore = authAccountStore;
