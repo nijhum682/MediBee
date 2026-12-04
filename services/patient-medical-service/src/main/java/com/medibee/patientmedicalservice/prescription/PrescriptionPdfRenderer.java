@@ -72,8 +72,7 @@ public class PrescriptionPdfRenderer {
         lines.add("------------------------------------------------------------------------");
         lines.add("Patient Name: " + valueOrDash(rx.patientName())
                 + "   |   Gender: " + valueOrDash(rx.patientGender())
-                + "   |   Age: " + valueOrDash(rx.patientAge())
-                + "   |   Weight: " + valueOrDash(rx.patientWeight()));
+                + "   |   Age: " + valueOrDash(rx.patientAge()));
         lines.add("------------------------------------------------------------------------");
 
         if (!rx.chiefComplaints().isEmpty()) {
@@ -105,7 +104,11 @@ public class PrescriptionPdfRenderer {
             lines.add("Follow-up: " + rx.followUp());
         }
         if (rx.generalInstructions() != null) {
-            lines.add("Advice: " + rx.generalInstructions());
+            lines.add("Advice");
+            int adviceNumber = 1;
+            for (String note : rx.generalInstructions().lines().filter(line -> !line.isBlank()).toList()) {
+                lines.add(adviceNumber++ + ". " + note.strip());
+            }
         }
         return lines;
     }

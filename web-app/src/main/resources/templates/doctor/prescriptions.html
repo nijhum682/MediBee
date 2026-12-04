@@ -7,83 +7,32 @@
 <main>
     <div class="page-heading patient-header">
         <div>
-            <span class="eyebrow">CLINICAL WORKFLOW</span>
-            <h1>Doctor Consultation &amp; E-Prescription</h1>
-            <p>Review patient symptoms and vitals, write the prescription, and click Done to complete the visit.</p>
+            <h1>Patient Details</h1>
+            <p th:text="${visitPatientName ?: visitReference}"></p>
         </div>
-        <div class="patient-actions">
-            <a class="outline" href="/doctor/consultations">Consultation Notes</a>
-        </div>
+        <a class="outline" th:href="@{/doctor/dashboard}">Back to Dashboard</a>
     </div>
-
     <div class="alert-success" th:if="${saved}">
-        <span th:if="${completedVisit}">Prescription saved and visit marked COMPLETED. Moved to Previous Visits.</span>
-        <span th:if="${!completedVisit}">E-Prescription saved successfully.</span>
+        E-Prescription issued successfully.
     </div>
-    <div class="notice" th:if="${warningMessage}" th:text="${warningMessage}"></div>
     <div class="alert-error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
 
-    <section class="patient-grid" style="margin-bottom:24px;" th:if="${!#lists.isEmpty(upcomingPatients) || !#lists.isEmpty(previousPatients)}">
-        <article class="panel">
-            <h2>Upcoming Queue Patients</h2>
-            <p class="muted" th:if="${#lists.isEmpty(upcomingPatients)}">No active patients in queue.</p>
-            <div class="history-block" th:each="entry : ${upcomingPatients}">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
-                    <div>
-                        <strong th:text="'Serial #' + ${entry.serialNumber} + ' · ' + ${entry.bookingReference}">Serial</strong>
-                        <span class="badge" th:text="${entry.status}">SERVING</span>
-                        <small class="muted" style="display:block;" th:text="${entry.slotStart} + ' - ' + ${entry.slotEnd}"></small>
-                    </div>
-                    <a class="button" th:href="@{/doctor/prescriptions(appointmentId=${entry.appointmentId}, entryId=${entry.entryId})}">Open</a>
-                </div>
-            </div>
-        </article>
-
-        <article class="panel">
-            <h2>Previous (Completed) Visits</h2>
-            <p class="muted" th:if="${#lists.isEmpty(previousPatients)}">No completed visits today.</p>
-            <div class="history-block" th:each="entry : ${previousPatients}">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
-                    <div>
-                        <strong th:text="'Serial #' + ${entry.serialNumber} + ' · ' + ${entry.bookingReference}">Serial</strong>
-                        <span class="badge" th:text="${entry.status}">COMPLETED</span>
-                    </div>
-                    <a class="outline" th:href="@{/doctor/prescriptions(appointmentId=${entry.appointmentId})}">View Rx</a>
-                </div>
-            </div>
-        </article>
+    <p class="alert-error" th:if="${visitUnavailable}">This visit is unavailable.</p>
+    <p class="muted" th:if="${visitDetailsError}" th:text="${visitDetailsError}"></p>
+    <section class="panel" th:unless="${visitUnavailable}">
+        <h2>Patient Symptoms</h2>
+        <p class="muted" th:if="${visitSymptoms == null or #lists.isEmpty(visitSymptoms)}">No assistant symptoms recorded.</p>
+        <ol th:if="${visitSymptoms != null}"><li th:each="symptom : ${visitSymptoms}" th:text="${symptom}"></li></ol>
     </section>
-
-    <section class="patient-grid">
-        <article class="panel">
-            <h2>Prescription Form</h2>
-            <form th:action="@{/doctor/prescriptions}" th:object="${prescriptionForm}" method="post" class="profile-form">
-                <input type="hidden" th:field="*{entryId}">
-                <div class="form-grid">
-                    <label>
-                        Appointment ID (UUID) *
-                        <input type="text" th:field="*{appointmentId}" required placeholder="e.g., 44444444-4444-4444-4444-444444444444">
-                    </label>
-                    <label>
-                        Follow-up Within
-                        <input type="text" th:field="*{followUp}" maxlength="255" placeholder="e.g., 3 Days">
-                    </label>
-                </div>
-
-                <div class="form-grid">
-                    <label>
-                        Diagnosis Summary
-                        <input type="text" th:field="*{diagnosisSummary}" maxlength="500" placeholder="e.g., Viral fever">
-                    </label>
-                    <label>
-                        Investigations (comma or line separated)
-                        <input type="text" th:field="*{investigations}" maxlength="1000" placeholder="e.g., CBC with ESR, Dengue NS1 Ag">
-                    </label>
-                </div>
-
-                <h2 class="form-section-title">Medicines (Rx)</h2>
-                <div id="rx-items-container">
-                    <div class="rx-form-row" th:each="item, stat : *{items}">
+    <form th:unless="${visitUnavailable}" th:action="@{/doctor/prescriptions}" th:object="${prescriptionForm}" method="post" class="profile-form">
+        <input type="hidden" th:field="*{appointmentId}">
+        <input type="hidden" th:field="*{followUp}">
+        <input type="hidden" th:field="*{diagnosisSummary}">
+        <input type="hidden" th:field="*{investigations}">
+        <section class="panel doctor-rx-section">
+            <h2>Medicines</h2>
+                <ol id="rx-items-container" class="doctor-rx-list">
+                    <li class="rx-form-row" th:each="item, stat : *{items}">
                         <div class="form-grid">
                             <label>
                                 Medicine Name *
@@ -106,55 +55,31 @@
                             Instructions
                             <input type="text" th:field="*{items[__${stat.index}__].instructions}" maxlength="500" placeholder="e.g., After meal / if fever">
                         </label>
-                    </div>
-                </div>
+                    </li>
+                </ol>
 
-                <button type="button" class="outline" id="add-medicine-btn" style="margin-top:8px;">+ Add Another Medicine</button>
-
-                <label>
-                    General Advice
-                    <textarea th:field="*{generalInstructions}" rows="2" maxlength="1000" placeholder="Rest and hydration guidance"></textarea>
-                </label>
-
-                <div class="form-actions">
-                    <button type="submit" class="button">Done (Save &amp; Complete Visit)</button>
-                </div>
-            </form>
-        </article>
-
-        <article class="panel">
-            <h2>Patient Symptoms &amp; Vitals</h2>
-            <p class="muted" th:if="${visitVitals == null}">No vitals or symptoms recorded by assistant for this appointment yet.</p>
-            <div th:if="${visitVitals != null}">
-                <dl class="profile-list">
-                    <div><dt>Blood Pressure</dt><dd th:text="${visitVitals['bloodPressureDisplay']}"></dd></div>
-                    <div><dt>Pulse</dt><dd th:text="${visitVitals['pulseBpm']} + ' bpm'"></dd></div>
-                    <div><dt>Temperature</dt><dd th:text="${visitVitals['temperatureCelsius']} + ' °C'"></dd></div>
-                    <div><dt>Weight</dt><dd th:text="${visitVitals['weightKg']} + ' kg'"></dd></div>
-                </dl>
-                <div class="history-block" th:if="${!#lists.isEmpty(visitVitals['symptomsList'])}">
-                    <h3>Reported Symptoms</h3>
-                    <ul style="margin:6px 0 0;padding-left:18px;">
-                        <li th:each="sym : ${visitVitals['symptomsList']}" th:text="${sym}"></li>
-                    </ul>
-                </div>
-                <p class="muted" th:if="${visitVitals['notes'] != null}" th:text="'Assistant Note: ' + ${visitVitals['notes']}"></p>
+            <button type="button" class="outline" id="add-medicine-btn">Add Medicine</button>
+        </section>
+        <section class="panel doctor-rx-section">
+            <h2>Notes &amp; Advice</h2>
+            <div class="assistant-fields">
+                <label>Advice <input type="text" id="advice-input" maxlength="250"></label>
+                <button class="outline" type="button" id="add-advice">Add Note</button>
             </div>
-
-            <div class="history-block" th:if="${issuedPrescription != null}" style="margin-top:18px;">
-                <h2>Issued Prescription Preview</h2>
-                <p><strong>Ref:</strong> <span th:text="${issuedPrescription['referenceCode']}"></span></p>
-                <div th:each="item, iter : ${issuedPrescription['items']}" style="padding:6px 0;">
-                    <strong th:text="${iter.count} + '. ' + ${item['medicineName']} + ' ' + ${item['dosage']}">Medicine</strong>
-                    <p class="muted" th:text="${item['frequency']} + (${item['instructions'] != null} ? ' · ' + ${item['instructions']} : '') + ' · ' + ${item['duration']}"></p>
-                </div>
-                <div class="form-actions">
-                    <a class="outline" th:href="@{'/patient/prescriptions/' + ${issuedPrescription['id']}}">Open Viewer</a>
-                    <a class="button" th:href="@{'/patient/prescriptions/' + ${issuedPrescription['id']} + '/pdf'}">Download PDF</a>
-                </div>
-            </div>
-        </article>
-    </section>
+            <ol id="advice-list"></ol>
+            <input type="hidden" th:field="*{generalInstructions}">
+            <p id="advice-limit" role="status" hidden>Keep advice under 1,000 characters.</p>
+        </section>
+        <div class="form-actions">
+            <button type="submit" class="button">Create PDF Prescription</button>
+            <a th:if="${issuedPrescription != null}" class="outline" target="_blank" rel="noopener"
+               th:href="@{/doctor/prescriptions/{id}/pdf(id=${issuedPrescription['id']})}">Open PDF</a>
+        </div>
+    </form>
+    <form th:if="${issuedPrescription != null}"
+          th:action="@{/doctor/prescriptions/{id}/done(id=${prescriptionForm.appointmentId})}" method="post">
+        <button class="button" type="submit">Done · Complete Visit</button>
+    </form>
 </main>
 
 <script>
@@ -163,7 +88,7 @@
   if(!btn||!container) return;
   btn.addEventListener('click',function(){
     var idx=container.querySelectorAll('.rx-form-row').length;
-    var row=document.createElement('div');
+    var row=document.createElement('li');
     row.className='rx-form-row';
     row.style.borderTop='1px solid var(--line)';
     row.style.paddingTop='12px';
@@ -179,6 +104,41 @@
     container.appendChild(row);
   });
 })();
+
+const adviceInput = document.getElementById('advice-input');
+if (adviceInput) {
+    const field = document.getElementById('generalInstructions');
+    const list = document.getElementById('advice-list');
+    const limit = document.getElementById('advice-limit');
+    function appendAdvice(text) {
+        const item = document.createElement('li');
+        item.textContent = text;
+        list.appendChild(item);
+    }
+    for (const line of field.value.split(/\r?\n/).filter(line => line.trim())) appendAdvice(line);
+    function addAdvice() {
+        const text = adviceInput.value.trim();
+        if (!text) return true;
+        const next = [field.value, text].filter(Boolean).join('\n');
+        limit.hidden = next.length <= 1000;
+        if (!limit.hidden) return false;
+        appendAdvice(text);
+        field.value = next;
+        adviceInput.value = '';
+        adviceInput.focus();
+        return true;
+    }
+    document.getElementById('add-advice').addEventListener('click', addAdvice);
+    adviceInput.addEventListener('keydown', event => {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            addAdvice();
+        }
+    });
+    adviceInput.form.addEventListener('submit', event => {
+        if (!addAdvice()) event.preventDefault();
+    });
+}
 </script>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
