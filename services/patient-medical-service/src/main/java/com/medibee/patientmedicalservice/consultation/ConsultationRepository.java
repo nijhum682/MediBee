@@ -13,5 +13,7 @@ public interface ConsultationRepository {
 
     List<ConsultationRecord> findByPatientIdentityId(UUID patientIdentityId);
 
+    List<ConsultationRecord> findByDoctorIdentityId(UUID doctorIdentityId);
+
     ConsultationRecord save(ConsultationRecord record);
 }
