@@ -11,8 +11,22 @@
             <h1>Consultation &amp; Medical History</h1>
             <p>Record visit notes, clinical assessment, and follow-up guidance for your appointment.</p>
         </div>
+        <div class="hero-actions" th:if="${selectedAppointmentId != null}">
+            <a class="button secondary" th:href="@{/doctor/dashboard}">Back to Dashboard</a>
+            <a class="button" th:href="@{/doctor/prescriptions(appointmentId=${selectedAppointmentId})}">Issue / Open Prescription</a>
+        </div>
     </div>
 
+    <section class="panel" th:if="${assistantSymptoms != null and !#lists.isEmpty(assistantSymptoms)}">
+        <h2>Patient Symptoms</h2>
+        <ul><li th:each="symptom : ${assistantSymptoms}" th:text="${symptom}"></li></ul>
+    </section>
+    <p class="muted" th:if="${symptomsUnavailable}">Patient symptoms are temporarily unavailable.</p>
+    <section class="panel" th:if="${intake != null}">
+        <h2>Assistant intake</h2>
+        <p style="white-space: pre-line" th:text="${intake['notes'] ?: 'No symptoms recorded.'}"></p>
+        <p th:text="|BP ${intake['systolicBp']}/${intake['diastolicBp']} · Pulse ${intake['pulseBpm']} bpm · ${intake['temperatureCelsius']} °C · ${intake['weightKg']} kg|"></p>
+    </section>
     <div class="alert-success" th:if="${saved}">
         Consultation record saved successfully.
     </div>
@@ -30,7 +44,6 @@
                     <label>
                         Visit Status
                         <select th:field="*{visitStatus}">
-                            <option value="COMPLETED">Completed</option>
                             <option value="IN_PROGRESS">In Progress</option>
                         </select>
                     </label>

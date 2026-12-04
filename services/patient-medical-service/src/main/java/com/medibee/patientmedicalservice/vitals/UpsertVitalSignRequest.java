@@ -9,7 +9,7 @@ import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 
 /**
- * Request payload for recording vital signs with physiological unit bounds.
+ * Request payload for recording vital signs and patient-reported symptoms.
  */
 public record UpsertVitalSignRequest(
         @NotNull(message = "Systolic BP (mmHg) is required")
@@ -37,7 +37,19 @@ public record UpsertVitalSignRequest(
         @DecimalMax(value = "500.0", message = "Weight must not exceed 500.0 kg")
         BigDecimal weightKg,
 
+        @Size(max = 1000, message = "Symptoms must not exceed 1000 characters")
+        String symptoms,
+
         @Size(max = 500, message = "Notes must not exceed 500 characters")
         String notes
 ) {
+    public UpsertVitalSignRequest(
+            Integer systolicBp,
+            Integer diastolicBp,
+            Integer pulseBpm,
+            BigDecimal temperatureCelsius,
+            BigDecimal weightKg,
+            String notes) {
+        this(systolicBp, diastolicBp, pulseBpm, temperatureCelsius, weightKg, null, notes);
+    }
 }

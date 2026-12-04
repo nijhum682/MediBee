@@ -7,12 +7,13 @@
 <main>
     <div class="page-heading patient-header">
         <div>
-            <span class="eyebrow">PATIENT PORTAL</span>
+            <span class="eyebrow">Patient Portal</span>
             <h1 th:text="${profile != null} ? 'Welcome, ' + ${profile['fullName']} : 'Patient Dashboard'">Patient Dashboard</h1>
-            <p>Your Patient Portal health summary, upcoming visits, and prescriptions in one place.</p>
+            <p>Your health summary, upcoming serial queue, previous visits, and prescriptions.</p>
         </div>
         <div class="patient-actions">
             <a class="outline" href="/patient/profile" th:if="${!profileComplete}">Complete Profile</a>
+            <a class="outline" href="/patient/prescriptions">Prescriptions</a>
             <a class="button" href="/doctors">Find a Doctor</a>
         </div>
     </div>
@@ -52,36 +53,43 @@
     <section class="patient-grid">
         <article class="panel">
             <h2>Upcoming Appointments</h2>
-            <div class="clean-empty">
+            <div class="clean-empty" th:if="${#lists.isEmpty(upcomingVisits)}">
                 <p class="muted">You have no upcoming appointments. Browse approved hospital doctors to book your next visit.</p>
                 <a class="outline" href="/doctors">Browse Doctors</a>
+            </div>
+            <div class="history-block" th:each="visit : ${upcomingVisits}">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
+                    <div>
+                        <strong th:text="${visit.doctorName}">Doctor</strong>
+                        <small class="muted" style="display:block;"
+                               th:text="${visit.department} + ' · ' + ${visit.date} + ' (' + ${visit.timeSlot} + ')'"></small>
+                    </div>
+                    <span class="badge" th:text="${visit.serialSummary}">আপনার সিরিয়াল ৮ · এখন চলছে ৫</span>
+                </div>
+                <div style="margin-top:8px;">
+                    <a class="outline" th:href="@{'/appointments/' + ${visit.appointmentId} + '/track'}">Live Queue</a>
+                </div>
             </div>
         </article>
 
         <article class="panel">
-            <h2>Care History</h2>
-            <div class="history-block">
-                <h3>Consultations</h3>
-                <p class="muted" th:if="${#lists.isEmpty(visits)}">No consultations yet. Visit notes will appear here after your appointment.</p>
-                <div th:each="visit : ${visits}" style="padding:10px 0;border-top:1px solid var(--line);">
-                    <strong th:text="${visit['chiefComplaint']}">Visit</strong>
-                    <span class="badge" th:text="${visit['visitStatus']}">COMPLETED</span>
-                    <p th:text="${visit['clinicalNotes']}" style="margin:4px 0;"></p>
-                    <small class="muted" th:if="${visit['followUpInstructions'] != null}" th:text="'Follow-up: ' + ${visit['followUpInstructions']}"></small>
-                </div>
+            <div class="panel-head">
+                <h2>Previous Visits</h2>
+                <a href="/patient/prescriptions">All Prescriptions</a>
             </div>
-            <div class="history-block">
-                <h3>E-Prescriptions</h3>
-                <p class="muted" th:if="${#lists.isEmpty(prescriptions)}">No prescriptions yet. Issued prescriptions and PDF downloads will appear here.</p>
-                <div th:each="rx : ${prescriptions}" style="padding:10px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+            <p class="muted" th:if="${#lists.isEmpty(previousVisits)}">No completed visits yet. Completed consultations and prescriptions will appear here.</p>
+            <div class="history-block" th:each="visit : ${previousVisits}">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
                     <div>
-                        <strong th:text="${rx['diagnosisSummary'] ?: 'Prescription'}">Prescription</strong>
-                        <small class="muted" style="display:block;" th:text="${#lists.size(rx['items'])} + ' medicine(s)'"></small>
+                        <strong th:text="${visit.doctorName}">Doctor</strong>
+                        <small class="muted" style="display:block;"
+                               th:text="${visit.date} + ' · ' + ${visit.department} + ' (' + ${visit.timeSlot} + ')'"></small>
                     </div>
-                    <div class="patient-actions">
-                        <a class="outline" th:href="@{'/patient/prescriptions/' + ${rx['id']}}">View</a>
-                        <a class="button" th:href="@{'/patient/prescriptions/' + ${rx['id']} + '/pdf'}">Download PDF</a>
+                    <div class="patient-actions" th:if="${visit.prescriptionId != null}">
+                        <a class="outline" th:href="@{'/patient/prescriptions/' + ${visit.prescriptionId}}">View</a>
+                        <a class="button" th:href="@{'/patient/prescriptions/' + ${visit.prescriptionId} + '/pdf'}">Download PDF</a>
                     </div>
+                    <span class="muted" th:if="${visit.prescriptionId == null}">No prescription</span>
                 </div>
             </div>
         </article>

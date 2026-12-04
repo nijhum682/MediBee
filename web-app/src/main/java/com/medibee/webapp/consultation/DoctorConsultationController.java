@@ -1,14 +1,18 @@
 package com.medibee.webapp.consultation;
 
+import com.medibee.webapp.appointments.StaffSessionHelper;
 import jakarta.servlet.http.HttpSession;
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,16 +35,26 @@ public class DoctorConsultationController {
     private static final String DEMO_APPOINTMENT_ID = "44444444-4444-4444-4444-444444444444";
 
     private final RestClient client;
+    private final StaffSessionHelper staffSessionHelper;
 
     public DoctorConsultationController(@Value("${medibee.gateway-url}") String gatewayUrl) {
+        this(gatewayUrl, null);
+    }
+
+    @Autowired
+    public DoctorConsultationController(
+            @Value("${medibee.gateway-url}") String gatewayUrl,
+            StaffSessionHelper staffSessionHelper) {
         var factory = new JdkClientHttpRequestFactory(
                 java.net.http.HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build());
         factory.setReadTimeout(Duration.ofSeconds(3));
         this.client = RestClient.builder().baseUrl(gatewayUrl).requestFactory(factory).build();
+        this.staffSessionHelper = staffSessionHelper;
     }
 
     @GetMapping("/consultations")
     public String consultationsPage(
+            Authentication authentication,
             HttpSession session,
             @RequestParam(required = false) String appointmentId,
             @RequestParam(required = false) String patientId,
@@ -51,7 +65,7 @@ public class DoctorConsultationController {
         String targetPatientId = (patientId == null || patientId.isBlank())
                 ? DEMO_PATIENT_ID
                 : patientId.trim();
-        String doctorId = resolveDoctorId(session);
+        String doctorId = resolveDoctorId(authentication, session);
 
         ConsultationForm form = new ConsultationForm();
         form.setAppointmentId(targetAppointmentId);
@@ -69,16 +83,19 @@ public class DoctorConsultationController {
         }
 
         model.addAttribute("consultationForm", form);
+        model.addAttribute("selectedAppointmentId", targetAppointmentId);
         model.addAttribute("history", fetchPatientConsultations(doctorId, targetPatientId));
+        loadIntakeAndSymptoms(doctorId, targetAppointmentId, model);
         return "doctor/consultations";
     }
 
     @PostMapping("/consultations")
     public String saveConsultation(
+            Authentication authentication,
             HttpSession session,
             @ModelAttribute("consultationForm") ConsultationForm form,
             Model model) {
-        String doctorId = resolveDoctorId(session);
+        String doctorId = resolveDoctorId(authentication, session);
         if (form.getAppointmentId() == null || form.getAppointmentId().isBlank()) {
             model.addAttribute("errorMessage", "Appointment ID is required.");
             model.addAttribute("history", List.of());
@@ -158,7 +175,51 @@ public class DoctorConsultationController {
         }
     }
 
-    private String resolveDoctorId(HttpSession session) {
+    private void loadIntakeAndSymptoms(String doctorId, String appointmentId, Model model) {
+        Map<?, ?> vitals = null;
+        try {
+            vitals = client.get()
+                    .uri("/api/v1/medical/appointments/{id}/vitals", appointmentId)
+                    .header("X-User-Id", doctorId)
+                    .header("X-User-Role", "DOCTOR")
+                    .retrieve()
+                    .body(Map.class);
+            model.addAttribute("intake", vitals);
+        } catch (Exception ex) {
+            model.addAttribute("intakeUnavailable", true);
+        }
+
+        List<String> symptoms = List.of();
+        if (vitals != null && vitals.get("symptomsList") instanceof List<?> rawList && !rawList.isEmpty()) {
+            symptoms = rawList.stream().map(Object::toString).toList();
+        } else {
+            try {
+                Map<?, ?> symptomRes = client.get()
+                        .uri("/api/v1/medical/appointments/{id}/symptoms", appointmentId)
+                        .header("X-User-Id", doctorId)
+                        .header("X-User-Role", "DOCTOR")
+                        .retrieve()
+                        .body(Map.class);
+                if (symptomRes != null && symptomRes.get("notes") instanceof String notes && !notes.isBlank()) {
+                    symptoms = Arrays.stream(notes.split("\\r?\\n"))
+                            .map(String::trim)
+                            .filter(s -> !s.isBlank())
+                            .toList();
+                }
+            } catch (Exception ignored) {
+                // Keep empty if /symptoms is unavailable
+            }
+        }
+        model.addAttribute("assistantSymptoms", symptoms);
+    }
+
+    private String resolveDoctorId(Authentication authentication, HttpSession session) {
+        if (staffSessionHelper != null) {
+            var resolved = staffSessionHelper.resolveQueueOperator(authentication, session);
+            if (resolved.isPresent()) {
+                return resolved.get().staffId().toString();
+            }
+        }
         Object userId = session.getAttribute("MEDIBEE_USER_ID");
         return userId != null ? userId.toString() : DEMO_DOCTOR_ID;
     }
