@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Departments & Policy')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="admin-main">
+    <section class="admin-header">
+        <div>
+            <div class="eyebrow">HOSPITAL DIRECTORY SETTINGS</div>
+            <h1>Departments &amp; BMDC Policy</h1>
+            <p>Manage clinical departments and control public BMDC visibility across the doctor directory.</p>
+        </div>
+        <div class="admin-header-actions">
+            <a class="outline btn-sm" href="/admin/dashboard">← Dashboard</a>
+            <a class="outline btn-sm" href="/admin/doctors">Doctor Directory</a>
+            <a class="button btn-sm" href="/doctors">View Public Directory →</a>
+        </div>
+    </section>
+
+    <div class="alert-success" role="status" th:if="${successMessage != null}" th:text="${successMessage}"></div>
+    <div class="alert-error" role="alert" th:if="${errorMessage != null}" th:text="${errorMessage}"></div>
+
+    <section class="admin-split">
+        <article class="panel admin-panel">
+            <div class="panel-head">
+                <div>
+                    <h2>Clinical Departments</h2>
+                    <p class="muted">Active departments appear in the public doctor search filter and profile forms.</p>
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Code</th>
+                        <th>Department</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="dept : ${departments}">
+                        <td><span class="badge" th:text="${dept.code()}">IMED</span></td>
+                        <td>
+                            <strong th:text="${dept.name()}">Internal Medicine</strong>
+                            <div class="muted" th:if="${dept.description() != null}" th:text="${dept.description()}">Description</div>
+                        </td>
+                        <td>
+                            <span class="status-pill" th:classappend="${dept.active()} ? 'status-active' : 'status-suspended'"
+                                  th:text="${dept.active()} ? 'ACTIVE' : 'INACTIVE'">ACTIVE</span>
+                        </td>
+                        <td>
+                            <form th:action="@{/admin/departments/{id}(id=${dept.id()})}" method="post">
+                                <input type="hidden" name="name" th:value="${dept.name()}">
+                                <input type="hidden" name="code" th:value="${dept.code()}">
+                                <input type="hidden" name="description" th:value="${dept.description()}">
+                                <input type="hidden" name="active" th:value="${!dept.active()}">
+                                <button type="submit" class="outline btn-sm" th:text="${dept.active()} ? 'Deactivate' : 'Activate'">Deactivate</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </article>
+
+        <div class="admin-side-stack">
+            <article class="panel admin-panel">
+                <h2>Hospital BMDC Visibility Policy</h2>
+                <p class="muted">Controls how doctor BMDC numbers appear on public directory &amp; profile pages.</p>
+
+                <form th:action="@{/admin/directory/policy}" method="post" class="decision-form" style="margin-top:12px">
+                    <label>
+                        Public BMDC Display Mode
+                        <select name="bmdcVisibility">
+                            <option value="SHOW_PUBLIC" th:selected="${policy.bmdcVisibility() == 'SHOW_PUBLIC'}">SHOW_PUBLIC — Show full BMDC number</option>
+                            <option value="MASKED" th:selected="${policy.bmdcVisibility() == 'MASKED'}">MASKED — Show masked suffix (e.g. BMDC-••••-1024)</option>
+                            <option value="HIDDEN" th:selected="${policy.bmdcVisibility() == 'HIDDEN'}">HIDDEN — Hide BMDC from public pages</option>
+                        </select>
+                    </label>
+                    <small class="muted" th:text="'Last updated by ' + ${policy.updatedByEmail()}">Last updated</small>
+                    <button type="submit" class="button btn-sm">Save Policy</button>
+                </form>
+            </article>
+
+            <article class="panel admin-panel">
+                <h2>Add Department</h2>
+                <p class="muted">Create a new clinical department for doctor assignment.</p>
+
+                <form th:action="@{/admin/departments}" th:object="${departmentForm}" method="post" novalidate>
+                    <div class="form-row">
+                        <label>
+                            Department name
+                            <input type="text" th:field="*{name}" placeholder="Orthopedics" required>
+                            <span class="field-error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></span>
+                        </label>
+                        <label>
+                            Code
+                            <input type="text" th:field="*{code}" placeholder="ORTH" required>
+                            <span class="field-error" th:if="${#fields.hasErrors('code')}" th:errors="*{code}"></span>
+                        </label>
+                    </div>
+                    <label>
+                        Description (optional)
+                        <textarea rows="2" th:field="*{description}" placeholder="Bone, joint, and musculoskeletal care."></textarea>
+                        <span class="field-error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></span>
+                    </label>
+                    <button type="submit" class="button submit-full">Create Department</button>
+                </form>
+            </article>
+        </div>
+    </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
