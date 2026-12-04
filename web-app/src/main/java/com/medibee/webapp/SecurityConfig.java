@@ -3,6 +3,7 @@ package com.medibee.webapp;
 import com.medibee.webapp.auth.GatewayAuthenticationProvider;
 import com.medibee.webapp.auth.LoginFailureHandler;
 import com.medibee.webapp.auth.RoleRedirectAuthenticationSuccessHandler;
+import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -22,7 +23,9 @@ public class SecurityConfig {
                 .authenticationProvider(authenticationProvider)
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
                 .authorizeHttpRequests(a -> a
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(
+                                "/error",
                                 "/",
                                 "/about",
                                 "/login",
