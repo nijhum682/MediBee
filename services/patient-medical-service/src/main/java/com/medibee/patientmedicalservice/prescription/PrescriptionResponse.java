@@ -21,6 +21,7 @@ public record PrescriptionResponse(
         String patientName,
         String patientGender,
         String patientAge,
+        String patientWeight,
         List<String> chiefComplaints,
         List<String> investigations,
         String diagnosisSummary,
@@ -33,7 +34,7 @@ public record PrescriptionResponse(
     public static final String HOSPITAL_NAME = "MediBee Hospital, Khulna";
 
     public static PrescriptionResponse from(Prescription p) {
-        return from(p, null, null, null, null, null, null, null, List.of());
+        return from(p, null, null, null, null, null, null, null, null, List.of());
     }
 
     public static PrescriptionResponse from(
@@ -45,6 +46,7 @@ public record PrescriptionResponse(
             String patientName,
             String patientGender,
             String patientAge,
+            String patientWeight,
             List<String> chiefComplaints) {
         String ref = p.getId() == null
                 ? ""
@@ -63,6 +65,7 @@ public record PrescriptionResponse(
                 patientName,
                 patientGender,
                 patientAge,
+                patientWeight,
                 chiefComplaints == null ? List.of() : chiefComplaints,
                 splitLines(p.getInvestigations()),
                 p.getDiagnosisSummary(),
