@@ -15,7 +15,7 @@ public class InMemoryStaffAuditLogStore implements StaffAuditLogStore {
 
     @Override
     public StaffAuditLog save(StaffAuditLog log) {
-        logs.add(log);
+        logs.add(0, log);
         return log;
     }
 
