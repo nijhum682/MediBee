@@ -11,7 +11,7 @@
             <p th:text="${profile.email()} + ' · BMDC: ' + ${profile.bmdcNumber()} + ' · Account Status: ' + ${profile.status()}">Info</p>
         </div>
         <div class="admin-header-actions">
-            <a class="outline btn-sm" href="/admin/doctors">← All Doctors</a>
+            <a class="outline btn-sm" href="/admin/directory/doctors">← All Doctors</a>
             <a class="outline btn-sm" th:href="@{/admin/staff/{id}(id=${profile.doctorId()})}">Approval &amp; Status</a>
             <a class="button btn-sm" th:href="@{/doctors/{id}(id=${profile.doctorId()})}" th:if="${profile.published() and profile.status() == 'ACTIVE'}">Public Profile →</a>
         </div>

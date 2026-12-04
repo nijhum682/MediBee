@@ -47,12 +47,16 @@ public class IdentitySecurityConfig {
                                 "/actuator/health",
                                 "/api/v1/identity/status",
                                 "/api/v1/identity/auth/login",
+                                "/api/v1/identity/patients/register",
                                 "/api/v1/identity/staff/doctors/register",
                                 "/api/v1/identity/staff/assistants/register",
                                 "/api/v1/identity/staff/auth/verify",
                                 "/api/v1/identity/staff/accounts/*/workspace",
                                 "/api/v1/identity/departments/**",
-                                "/api/v1/identity/doctors/**")
+                                "/api/v1/identity/doctors/**",
+                                "/api/v1/identity/assignments",
+                                "/api/v1/identity/assignments/doctors/*",
+                                "/api/v1/identity/assignments/assistants/*")
                         .permitAll()
                         .requestMatchers("/api/v1/identity/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/identity/staff/me/**").hasAnyRole("DOCTOR", "ASSISTANT")
