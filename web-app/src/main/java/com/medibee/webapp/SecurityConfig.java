@@ -27,7 +27,10 @@ public class SecurityConfig {
                                 "/about",
                                 "/login",
                                 "/register",
+                                "/register/doctor",
+                                "/register/assistant",
                                 "/doctors",
+                                "/doctors/**",
                                 "/availability",
                                 "/appointments/book",
                                 "/appointments/confirmation/**",
@@ -56,6 +59,7 @@ public class SecurityConfig {
                         .requestMatchers("/patient/**").hasRole("PATIENT")
                         .requestMatchers("/doctor/**").hasRole("DOCTOR")
                         .requestMatchers("/assistant/**").hasRole("ASSISTANT")
+                        .requestMatchers("/staff/**").hasAnyRole("DOCTOR", "ASSISTANT")
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .anyRequest().denyAll())
                 .formLogin(f -> f
