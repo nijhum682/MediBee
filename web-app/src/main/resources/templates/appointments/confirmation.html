@@ -53,7 +53,8 @@
         </dl>
 
         <div class="booking-actions">
-            <a class="button" href="/appointments/my">View My Appointments</a>
+            <a class="button" th:href="@{'/appointments/' + ${appointment.appointmentId} + '/track'}">Track live queue</a>
+            <a class="outline" href="/appointments/my">View My Appointments</a>
             <a class="outline" href="/availability">Check more availability</a>
         </div>
     </section>
