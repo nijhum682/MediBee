@@ -50,7 +50,7 @@
                     </div>
                     <span class="badge"
                           th:classappend="${appt.status == 'CANCELLED' ? ' status-cancelled' : ' status-booked'}"
-                          th:text="${appt.status}">BOOKED</span>
+                          th:text="${appt.status == 'REJECTED' ? 'Request declined' : (appt.status == 'BOOKED' ? 'Awaiting approval' : (appt.status == 'ACCEPTED' ? 'Approved' : #strings.replace(appt.status, '_', ' ')))}">BOOKED</span>
                 </div>
 
                 <div class="history-meta">
@@ -67,7 +67,7 @@
                         <a class="button" th:if="${appt.status != 'CANCELLED'}"
                            th:href="@{'/appointments/' + ${appt.appointmentId} + '/track'}">Track live queue</a>
                     </div>
-                    <form th:if="${appt.status == 'BOOKED'}"
+                    <form th:if="${appt.status == 'BOOKED' or appt.status == 'ACCEPTED'}"
                           method="post"
                           th:action="@{'/appointments/' + ${appt.appointmentId} + '/cancel'}"
                           class="cancel-inline-form">

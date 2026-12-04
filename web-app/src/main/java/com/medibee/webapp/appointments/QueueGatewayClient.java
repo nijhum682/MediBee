@@ -3,15 +3,12 @@ package com.medibee.webapp.appointments;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.medibee.webapp.appointments.CheckInGatewayClient.CheckInAppointmentView;
-import java.net.http.HttpClient;
-import java.time.Duration;
+import com.medibee.webapp.common.GatewayRestClientFactory;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -82,12 +79,9 @@ public class QueueGatewayClient {
     private final ObjectMapper objectMapper;
 
     public QueueGatewayClient(
-            @Value("${medibee.gateway-url}") String gatewayUrl,
+            GatewayRestClientFactory gatewayFactory,
             ObjectMapper objectMapper) {
-        var factory = new JdkClientHttpRequestFactory(
-                HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build());
-        factory.setReadTimeout(Duration.ofSeconds(3));
-        this.client = RestClient.builder().baseUrl(gatewayUrl).requestFactory(factory).build();
+        this.client = gatewayFactory.createAuthenticatedClient();
         this.objectMapper = objectMapper;
     }
 

@@ -1,5 +1,6 @@
 package com.medibee.webapp.appointments;
 
+import com.medibee.webapp.auth.AuthenticatedUser;
 import jakarta.servlet.http.HttpSession;
 import java.util.Optional;
 import java.util.Set;
@@ -44,6 +45,12 @@ public class StaffSessionHelper {
             HttpSession session,
             Set<String> allowedRoles) {
 
+        if (authentication != null && authentication.isAuthenticated()
+                && authentication.getPrincipal() instanceof AuthenticatedUser user) {
+            return allowedRoles.contains(user.role())
+                    ? Optional.of(new StaffPrincipal(user.id(), user.role(), false))
+                    : Optional.empty();
+        }
         if (authentication != null && authentication.isAuthenticated()) {
             Optional<UUID> id = tryParseUuid(authentication.getName());
             Optional<String> role = extractRole(authentication, allowedRoles);

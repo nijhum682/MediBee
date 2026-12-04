@@ -1,5 +1,6 @@
 package com.medibee.webapp.appointments;
 
+import com.medibee.webapp.auth.AuthenticatedUser;
 import jakarta.servlet.http.HttpSession;
 import java.util.Optional;
 import java.util.UUID;
@@ -24,6 +25,10 @@ public class PatientSessionHelper {
     }
 
     public Optional<UUID> resolvePatientId(Authentication authentication, HttpSession session) {
+        if (authentication != null && authentication.isAuthenticated()
+                && authentication.getPrincipal() instanceof AuthenticatedUser user) {
+            return "PATIENT".equals(user.role()) ? Optional.of(user.id()) : Optional.empty();
+        }
         if (authentication != null && authentication.isAuthenticated()) {
             Optional<UUID> fromAuth = tryParseUuid(authentication.getName());
             if (fromAuth.isPresent()) {
@@ -50,7 +55,8 @@ public class PatientSessionHelper {
 
     public boolean isLocalDemoAuthActive(Authentication authentication, HttpSession session) {
         if (authentication != null && authentication.isAuthenticated()
-                && tryParseUuid(authentication.getName()).isPresent()) {
+                && (authentication.getPrincipal() instanceof AuthenticatedUser
+                    || tryParseUuid(authentication.getName()).isPresent())) {
             return false;
         }
         if (session != null && session.getAttribute(SESSION_PATIENT_ID) != null) {

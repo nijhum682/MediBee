@@ -144,6 +144,7 @@ class LiveQueueTrackingServiceTest {
     private AppointmentSummaryDto bookAndCheckIn(UUID patientId, String slotStart, CallerPrincipal assistant) {
         AppointmentSummaryDto booked = bookingService.createAppointment(
                 patientId, new CreateAppointmentRequest(DOCTOR_ID, VISIT_DATE, slotStart, "Checkup"));
+        checkInService.accept(assistant, booked.appointmentId());
         checkInService.checkIn(assistant, booked.appointmentId());
         return booked;
     }

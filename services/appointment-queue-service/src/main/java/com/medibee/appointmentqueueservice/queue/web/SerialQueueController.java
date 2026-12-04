@@ -1,6 +1,7 @@
 package com.medibee.appointmentqueueservice.queue.web;
 
 import com.medibee.appointmentqueueservice.queue.model.CreateQueueSessionRequest;
+import com.medibee.appointmentqueueservice.queue.model.DoctorUpcomingAppointmentDto;
 import com.medibee.appointmentqueueservice.queue.model.QueueActionRequest;
 import com.medibee.appointmentqueueservice.queue.model.QueueBoardResponse;
 import com.medibee.appointmentqueueservice.queue.model.QueueEntryDto;
@@ -8,6 +9,7 @@ import com.medibee.appointmentqueueservice.queue.service.SerialQueueService;
 import com.medibee.appointmentqueueservice.security.CallerPrincipal;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -59,6 +61,17 @@ public class SerialQueueController {
         return queueService.getCurrentQueueBoard(actor, doctorId, date);
     }
 
+    @GetMapping("/doctor/upcoming")
+    public List<DoctorUpcomingAppointmentDto> getDoctorUpcoming(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @RequestHeader(value = "X-Staff-Id", required = false) String rawStaffId,
+            @RequestHeader(value = "X-User-Role", required = false) String rawRole,
+            @RequestParam(required = false) UUID doctorId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        CallerPrincipal actor = staffExtractor.requireQueueOperator(authorization, rawStaffId, rawRole);
+        return queueService.getDoctorUpcomingAppointments(actor, doctorId, date);
+    }
+
     @PostMapping("/{appointmentId}/queue")
     public ResponseEntity<QueueEntryDto> issueSerial(
             @PathVariable UUID appointmentId,
@@ -102,5 +115,22 @@ public class SerialQueueController {
         CallerPrincipal actor = staffExtractor.requireQueueOperator(authorization, rawStaffId, rawRole);
         String reason = request != null ? request.reason() : null;
         return queueService.completeEntry(actor, entryId, reason);
+    }
+    @PostMapping("/{appointmentId}/complete-visit")
+    public QueueEntryDto completeVisit(@PathVariable UUID appointmentId,
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @RequestHeader(value = "X-Staff-Id", required = false) String rawStaffId,
+            @RequestHeader(value = "X-User-Role", required = false) String rawRole) {
+        return queueService.completeVisit(
+                staffExtractor.requireQueueOperator(authorization, rawStaffId, rawRole), appointmentId);
+    }
+    @PostMapping("/{appointmentId}/approve-window")
+    public QueueEntryDto approveWindow(@PathVariable UUID appointmentId,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) java.time.LocalTime windowStart,
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @RequestHeader(value = "X-Staff-Id", required = false) String staffId,
+            @RequestHeader(value = "X-User-Role", required = false) String role) {
+        return queueService.approveDateRequest(staffExtractor.requireQueueOperator(authorization, staffId, role),
+                appointmentId, windowStart);
     }
 }

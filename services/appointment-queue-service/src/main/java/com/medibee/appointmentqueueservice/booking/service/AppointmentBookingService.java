@@ -41,28 +41,37 @@ public class AppointmentBookingService {
     }
 
     public AppointmentSummaryDto createAppointment(UUID patientId, CreateAppointmentRequest request) {
-        LocalTime requestedStart = parseTime(request.startTime());
+        boolean dateOnly = request.startTime() == null || request.startTime().isBlank();
         DoctorAvailabilityResponse availability = availabilityService.getAvailability(request.doctorId(), request.date());
 
         if (!availability.active()) {
             throw new InvalidAvailabilityRequestException("Doctor is currently unavailable for appointments");
         }
 
-        String formattedStart = requestedStart.format(TIME_FORMAT);
-        TimeSlotDto matchedSlot = availability.slots().stream()
-                .filter(slot -> slot.startTime().equals(formattedStart))
-                .findFirst()
-                .orElseThrow(() -> new InvalidAvailabilityRequestException(
-                        "Requested slot " + formattedStart + " is not in the doctor's published schedule"));
+        LocalTime slotStart = null;
+        LocalTime slotEnd = null;
+        if (dateOnly) {
+            if (availability.slots().stream().noneMatch(TimeSlotDto::selectable)) {
+                throw new InvalidAvailabilityRequestException("No appointments on this date");
+            }
+        } else {
+            slotStart = parseTime(request.startTime());
+            String formattedStart = slotStart.format(TIME_FORMAT);
+            TimeSlotDto matchedSlot = availability.slots().stream()
+                    .filter(slot -> slot.startTime().equals(formattedStart))
+                    .findFirst()
+                    .orElseThrow(() -> new InvalidAvailabilityRequestException(
+                            "Requested slot " + formattedStart + " is not in the doctor's published schedule"));
 
-        if (matchedSlot.status() == SlotStatus.PAST) {
-            throw new InvalidAvailabilityRequestException("Cannot book a past time slot");
-        }
-        if (matchedSlot.status() == SlotStatus.BOOKED || !matchedSlot.selectable()) {
-            throw new SlotConflictException("Selected time slot is already booked");
-        }
+            if (matchedSlot.status() == SlotStatus.PAST) {
+                throw new InvalidAvailabilityRequestException("Cannot book a past time slot");
+            }
+            if (matchedSlot.status() == SlotStatus.BOOKED || !matchedSlot.selectable()) {
+                throw new SlotConflictException("Selected time slot is already booked");
+            }
 
-        LocalTime slotEnd = LocalTime.parse(matchedSlot.endTime(), TIME_FORMAT);
+            slotEnd = LocalTime.parse(matchedSlot.endTime(), TIME_FORMAT);
+        }
         UUID appointmentId = UUID.randomUUID();
         String bookingReference = buildBookingReference(request.date().format(DateTimeFormatter.BASIC_ISO_DATE), appointmentId);
 
@@ -74,7 +83,7 @@ public class AppointmentBookingService {
                 availability.department(),
                 patientId,
                 availability.date(),
-                requestedStart,
+                slotStart,
                 slotEnd,
                 availability.timeZone(),
                 AppointmentStatus.BOOKED,
@@ -99,7 +108,8 @@ public class AppointmentBookingService {
 
     public AppointmentSummaryDto cancelAppointment(UUID patientId, UUID appointmentId, String cancellationReason) {
         AppointmentRecord existing = loadOwnedAppointment(patientId, appointmentId);
-        if (existing.status() != AppointmentStatus.BOOKED) {
+        if (existing.status() != AppointmentStatus.BOOKED
+                    && existing.status() != AppointmentStatus.ACCEPTED) {
             throw new SlotConflictException("Only BOOKED appointments can be cancelled (current status: " + existing.status() + ")");
         }
         AppointmentRecord updated = appointmentStore.saveCancellation(
@@ -118,8 +128,8 @@ public class AppointmentBookingService {
                 record.doctorId(),
                 record.patientId(),
                 record.appointmentDate(),
-                record.slotStart().format(TIME_FORMAT),
-                record.slotEnd().format(TIME_FORMAT),
+                record.slotStart() == null ? null : record.slotStart().format(TIME_FORMAT),
+                record.slotEnd() == null ? null : record.slotEnd().format(TIME_FORMAT),
                 record.timeZone(),
                 record.status());
     }
@@ -162,8 +172,8 @@ public class AppointmentBookingService {
                 record.department(),
                 record.patientId(),
                 record.appointmentDate(),
-                record.slotStart().format(TIME_FORMAT),
-                record.slotEnd().format(TIME_FORMAT),
+                record.slotStart() == null ? null : record.slotStart().format(TIME_FORMAT),
+                record.slotEnd() == null ? null : record.slotEnd().format(TIME_FORMAT),
                 record.timeZone(),
                 record.status(),
                 record.reason(),
