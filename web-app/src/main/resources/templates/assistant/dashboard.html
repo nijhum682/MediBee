@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Medical Assistant Workspace')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="assistant-workspace">
+    <p class="muted" th:if="${assignment != null}" th:text="|Assigned doctor · ${assignment.doctorName()}|">Assigned doctor</p>
+    <h1>Medical Assistant Workspace</h1>
+    <p class="alert-error" th:if="${assignment == null}">No doctor assigned.</p>
+    <p class="alert-error" th:if="${errorMessage}" th:text="${errorMessage}"></p>
+    <p class="alert-success" th:if="${successMessage}" th:text="${successMessage}"></p>
+    <div class="assistant-workspace-grid" th:if="${assignment != null}">
+        <section class="panel">
+            <div class="assistant-panel-heading">
+                <h2>Appointment Requests</h2>
+                <form method="get" th:action="@{/assistant/dashboard}" class="assistant-fields assistant-date-form">
+                    <label>Date <input type="date" name="date" th:value="${selectedDate}" required></label>
+                    <button class="outline" type="submit">Show</button>
+                </form>
+            </div>
+            <p class="alert-error" th:if="${requestsError}" th:text="${requestsError}"></p>
+            <p class="muted" th:if="${requestsError == null and #lists.isEmpty(appointmentRequests.?[status() == 'BOOKED'])}">No pending requests for this date.</p>
+            <div class="assistant-request" th:each="req : ${appointmentRequests}" th:if="${req.status() == 'BOOKED'}">
+                <div>
+                    <strong th:text="${req.bookingReference()}">Reference</strong>
+                    <p th:if="${req.reason()}" th:text="${req.reason()}"></p>
+                </div>
+                <div class="assistant-fields assistant-decision-actions">
+                    <form th:if="${req.startTime() == null}" th:action="@{/assistant/appointments/{id}/approve-window(id=${req.appointmentId()})}" method="post" class="assistant-fields">
+                        <input type="hidden" name="date" th:value="${selectedDate}">
+                        <label>Schedule window
+                            <select name="windowStart" required th:disabled="${#lists.isEmpty(dateWindows)}">
+                                <option value="">Choose time</option>
+                                <option th:each="window : ${dateWindows}" th:value="${window.startTime()}"
+                                        th:text="|${#temporals.format(window.startTime(), 'h:mm a')} – ${#temporals.format(window.endTime(), 'h:mm a')}|"></option>
+                            </select>
+                        </label>
+                        <button type="submit" th:disabled="${#lists.isEmpty(dateWindows)}">Accept</button>
+                    </form>
+                    <form th:if="${req.startTime() != null}" th:action="@{/assistant/appointments/{id}/accept(id=${req.appointmentId()})}" method="post">
+                        <input type="hidden" name="date" th:value="${selectedDate}">
+                        <button type="submit">Accept</button>
+                    </form>
+                    <form th:action="@{/assistant/appointments/{id}/reject(id=${req.appointmentId()})}" method="post">
+                        <input type="hidden" name="date" th:value="${selectedDate}">
+                        <button class="outline" type="submit">Decline</button>
+                    </form>
+                </div>
+            </div>
+        </section>
+            <section class="panel">
+                <h2>Doctor Schedule</h2>
+                <div class="assistant-request" th:each="window : ${schedules}">
+                    <span th:text="|${#strings.capitalize(#strings.toLowerCase(window.dayOfWeek().name()))} · ${#temporals.format(window.startTime(), 'h:mm a')} – ${#temporals.format(window.endTime(), 'h:mm a')}|"></span>
+                    <form th:action="@{/assistant/schedules/{id}/toggle(id=${window.id()})}" method="post">
+                        <input type="hidden" name="date" th:value="${selectedDate}">
+                        <button class="outline" type="submit" th:text="${window.active() ? 'Disable' : 'Enable'}">Disable</button>
+                    </form>
+                </div>
+                <form th:action="@{/assistant/schedules}" method="post" class="assistant-schedule-form">
+                    <input type="hidden" name="date" th:value="${selectedDate}">
+                    <label>Day
+                        <select name="day" required>
+                            <option value="SATURDAY">Saturday</option>
+                            <option value="SUNDAY">Sunday</option>
+                            <option value="MONDAY">Monday</option>
+                            <option value="TUESDAY">Tuesday</option>
+                            <option value="WEDNESDAY">Wednesday</option>
+                            <option value="THURSDAY">Thursday</option>
+                            <option value="FRIDAY">Friday</option>
+                        </select>
+                    </label>
+                    <label><span class="assistant-time-label">From <output data-time-period>10:00 AM</output></span><input type="time" name="start" value="10:00" step="60" lang="en-US" required></label>
+                    <label><span class="assistant-time-label">To <output data-time-period>12:00 PM</output></span><input type="time" name="end" value="12:00" step="60" lang="en-US" required></label>
+                    <button type="submit">Add window</button>
+                </form>
+            </section>
+        <section class="panel assistant-symptoms">
+            <h2>Patient Symptoms</h2>
+            <p th:if="${#lists.isEmpty(symptomPatients)}">No approved appointments for this date.</p>
+            <div class="assistant-request" th:each="visit : ${symptomPatients}">
+                <span th:text="|${visit.bookingReference()} · ${visit.startTime()}|"></span>
+                <a class="outline"
+                   th:href="@{/assistant/dashboard(date=${selectedDate},symptomAppointment=${visit.appointmentId()})} + '#symptom-editor'">Symptoms</a>
+            </div>
+            <div id="symptom-editor" th:if="${selectedSymptomVisit != null}">
+                <h3 th:text="${selectedSymptomVisit.bookingReference()}">Visit</h3>
+                <form th:if="${selectedSymptomVisit.status() != 'COMPLETED'}" id="symptom-form"
+                      th:action="@{/assistant/symptoms/{id}(id=${selectedSymptomVisit.appointmentId()})}" method="post">
+                    <input type="hidden" name="date" th:value="${selectedDate}">
+                    <div class="assistant-fields">
+                        <label>Symptom <input type="text" id="symptom-input" maxlength="250"></label>
+                        <button class="outline" type="button" id="add-symptom">Add symptom</button>
+                    </div>
+                    <ul id="symptom-list"><li th:each="line : ${symptomLines}" th:text="${line}"></li></ul>
+                    <input type="hidden" name="notes" id="symptom-notes">
+                    <p id="symptom-limit" role="status" hidden>Keep the total under 1,000 characters.</p>
+                    <button type="submit" id="submit-symptoms">Submit</button>
+                </form>
+                <ul th:if="${selectedSymptomVisit.status() == 'COMPLETED'}">
+                    <li th:each="line : ${symptomLines}" th:text="${line}"></li>
+                </ul>
+            </div>
+            <form th:if="${queueBoard != null and queueBoard.sessionExists() and queueBoard.nowServing() == null and !#lists.isEmpty(queueBoard.entries())}"
+                  th:action="@{/assistant/queue/{id}/next(id=${queueBoard.sessionId()})}" method="post">
+                <input type="hidden" name="date" th:value="${selectedDate}">
+                <button class="outline" type="submit">Call Next</button>
+            </form>
+        </section>
+    </div>
+</main>
+<script>
+    for (const input of document.querySelectorAll('.assistant-schedule-form input[type="time"]')) {
+        const period = input.labels[0].querySelector('[data-time-period]');
+        input.addEventListener('input', () => {
+            if (!input.value) {
+                period.textContent = 'AM/PM';
+                return;
+            }
+            const [hour, minute] = input.value.split(':');
+            period.textContent = `${Number(hour) % 12 || 12}:${minute} ${Number(hour) < 12 ? 'AM' : 'PM'}`;
+        });
+    }
+</script>
+<script th:if="${selectedSymptomVisit != null and selectedSymptomVisit.status() != 'COMPLETED'}">
+    const symptomForm = document.getElementById('symptom-form');
+    const symptomInput = document.getElementById('symptom-input');
+    const symptomList = document.getElementById('symptom-list');
+    const symptomNotes = document.getElementById('symptom-notes');
+    const symptomSubmit = document.getElementById('submit-symptoms');
+    const symptomLimit = document.getElementById('symptom-limit');
+    function updateSymptoms() {
+        symptomNotes.value = [...symptomList.querySelectorAll('li')].map(item => item.textContent).join('\n');
+        symptomSubmit.disabled = !symptomNotes.value;
+    }
+    function addSymptom() {
+        const text = symptomInput.value.trim();
+        if (!text) return true;
+        if ([symptomNotes.value, text].filter(Boolean).join('\n').length > 1000) {
+            symptomLimit.hidden = false;
+            return false;
+        }
+        const item = document.createElement('li');
+        item.textContent = text;
+        symptomList.appendChild(item);
+        symptomInput.value = '';
+        symptomLimit.hidden = true;
+        updateSymptoms();
+        symptomInput.focus();
+        return true;
+    }
+    document.getElementById('add-symptom').addEventListener('click', addSymptom);
+    symptomInput.addEventListener('keydown', event => {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            addSymptom();
+        }
+    });
+    symptomForm.addEventListener('submit', event => {
+        if (!addSymptom() || !symptomNotes.value) event.preventDefault();
+    });
+    updateSymptoms();
+</script>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
