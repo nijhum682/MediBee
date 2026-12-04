@@ -1,14 +1,16 @@
 package com.medibee.webapp.patient;
 
+import com.medibee.webapp.appointments.PatientSessionHelper;
+import com.medibee.webapp.patient.PatientClinicalFacade.DashboardSnapshot;
 import jakarta.servlet.http.HttpSession;
 import java.time.Duration;
 import java.time.LocalDate;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -32,52 +34,46 @@ public class PatientPortalController {
     private static final String DEMO_PATIENT_ID = "11111111-1111-1111-1111-111111111111";
 
     private final RestClient client;
+    private final PatientSessionHelper patientSessionHelper;
+    private final PatientClinicalFacade clinicalFacade;
 
-    public PatientPortalController(@Value("${medibee.gateway-url}") String gatewayUrl) {
+    public PatientPortalController(
+            @Value("${medibee.gateway-url}") String gatewayUrl,
+            PatientSessionHelper patientSessionHelper,
+            PatientClinicalFacade clinicalFacade) {
         var factory = new JdkClientHttpRequestFactory(
                 java.net.http.HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build());
         factory.setReadTimeout(Duration.ofSeconds(3));
         this.client = RestClient.builder().baseUrl(gatewayUrl).requestFactory(factory).build();
+        this.patientSessionHelper = patientSessionHelper;
+        this.clinicalFacade = clinicalFacade;
     }
 
     @GetMapping("/dashboard")
     public String dashboard(
+            Authentication authentication,
             HttpSession session,
             @RequestParam(required = false) String saved,
             Model model) {
-        SessionIdentity identity = resolvePatientSession(session);
+        SessionIdentity identity = resolvePatientSession(authentication, session);
         model.addAttribute("previewMode", identity.previewMode());
         model.addAttribute("patientUserId", identity.userId());
         model.addAttribute("saved", "true".equalsIgnoreCase(saved));
 
-        try {
-            Map<?, ?> history = client.get()
-                    .uri("/api/v1/medical/patients/me/history")
-                    .header("X-User-Id", identity.userId())
-                    .header("X-User-Role", identity.role())
-                    .retrieve()
-                    .body(Map.class);
-            Object profile = history != null ? history.get("profile") : null;
-            model.addAttribute("profile", profile);
-            model.addAttribute("profileComplete", isProfileComplete(profile));
-            model.addAttribute("visits", history != null && history.get("visits") instanceof List<?> v ? v : List.of());
-            model.addAttribute("prescriptions",
-                    history != null && history.get("prescriptions") instanceof List<?> p ? p : List.of());
-            model.addAttribute("serviceUnavailable", false);
-        } catch (Exception ex) {
-            model.addAttribute("profile", null);
-            model.addAttribute("profileComplete", false);
-            model.addAttribute("visits", List.of());
-            model.addAttribute("prescriptions", List.of());
-            model.addAttribute("serviceUnavailable", true);
-        }
+        DashboardSnapshot snapshot = clinicalFacade.loadDashboard(UUID.fromString(identity.userId()));
+        model.addAttribute("profile", snapshot.profile());
+        model.addAttribute("profileComplete", isProfileComplete(snapshot.profile()));
+        model.addAttribute("upcomingVisits", snapshot.upcomingVisits());
+        model.addAttribute("previousVisits", snapshot.previousVisits());
+        model.addAttribute("prescriptions", snapshot.prescriptions());
+        model.addAttribute("serviceUnavailable", snapshot.serviceUnavailable());
 
         return "patient/dashboard";
     }
 
     @GetMapping("/profile")
-    public String profileForm(HttpSession session, Model model) {
-        SessionIdentity identity = resolvePatientSession(session);
+    public String profileForm(Authentication authentication, HttpSession session, Model model) {
+        SessionIdentity identity = resolvePatientSession(authentication, session);
         model.addAttribute("previewMode", identity.previewMode());
         model.addAttribute("patientUserId", identity.userId());
 
@@ -108,11 +104,12 @@ public class PatientPortalController {
 
     @PostMapping("/profile")
     public String saveProfile(
+            Authentication authentication,
             HttpSession session,
             @ModelAttribute("profileForm") PatientProfileForm form,
             Model model,
             RedirectAttributes redirectAttributes) {
-        SessionIdentity identity = resolvePatientSession(session);
+        SessionIdentity identity = resolvePatientSession(authentication, session);
         model.addAttribute("previewMode", identity.previewMode());
         model.addAttribute("patientUserId", identity.userId());
 
@@ -175,6 +172,12 @@ public class PatientPortalController {
 
     private String asString(Object value) {
         return value == null ? null : value.toString();
+    }
+
+    private SessionIdentity resolvePatientSession(Authentication authentication, HttpSession session) {
+        return patientSessionHelper.resolvePatientId(authentication, session)
+                .map(id -> new SessionIdentity(id.toString(), "PATIENT", false))
+                .orElseGet(() -> resolvePatientSession(session));
     }
 
     private SessionIdentity resolvePatientSession(HttpSession session) {

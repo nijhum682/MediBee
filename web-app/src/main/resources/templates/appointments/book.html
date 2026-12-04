@@ -3,11 +3,10 @@
 <head th:replace="~{fragments/layout :: head('Book appointment')}"></head>
 <body>
 <header th:replace="~{fragments/layout :: header}"></header>
-<main>
+<main class="compact-booking">
     <section class="page-heading">
-        <div class="eyebrow">APPOINTMENT BOOKING WIZARD</div>
-        <h1>Book your visit.</h1>
-        <p>Confirm an available doctor slot. Concurrent bookings for the same slot are automatically rejected.</p>
+        <a class="booking-back" th:href="@{/patient/dashboard}">← Back to Dashboard</a>
+        <h1>Book Appointment</h1>
     </section>
 
     <section th:if="${authRequired == true}" class="availability-alert" role="alert">
@@ -20,20 +19,21 @@
     </section>
 
     <div th:unless="${authRequired == true}">
-        <p th:if="${demoSession}" class="notice">
-            Running in local preview mode with a demo patient session (pending Member 1 login-rbac integration).
-        </p>
-
         <section th:if="${errorMessage != null}" class="availability-alert" role="alert">
             <h2>Booking could not be completed</h2>
             <p th:text="${errorMessage}">Error</p>
         </section>
 
         <section class="panel availability-filter">
-            <form method="get" action="/appointments/book" class="availability-controls">
+            <form method="get" action="/appointments/book" class="booking-search-controls">
                 <label>
-                    <span>Step 1 — Doctor</span>
-                    <select name="doctorId" th:disabled="${#lists.isEmpty(doctors)}">
+                    <span>Search doctor</span>
+                    <input type="search" id="doctor-search" placeholder="Name or department"
+                           aria-controls="booking-doctor" aria-describedby="doctor-search-result">
+                </label>
+                <label>
+                    <span>Doctor</span>
+                    <select id="booking-doctor" name="doctorId" required th:disabled="${#lists.isEmpty(doctors)}">
                         <option th:each="doc : ${doctors}"
                                 th:value="${doc.doctorId}"
                                 th:text="${doc.doctorName + ' — ' + doc.department}"
@@ -42,12 +42,13 @@
                     </select>
                 </label>
                 <label>
-                    <span>Step 2 — Date</span>
-                    <input type="date" name="date" th:value="${selectedDate}" th:attr="min=${today},max=${maxDate}">
+                    <span>Appointment date</span>
+                    <input type="date" name="date" required th:value="${selectedDate}" th:attr="min=${today},max=${maxDate}">
                 </label>
                 <div class="availability-submit">
-                    <button type="submit">Load open slots</button>
+                    <button type="submit">Check slots</button>
                 </div>
+                <small id="doctor-search-result" role="status" hidden>No matching doctors.</small>
             </form>
         </section>
 
@@ -57,53 +58,51 @@
                     <h2 th:text="${availability.doctorName}">Doctor Name</h2>
                     <p class="muted" th:text="${availability.department + ' • Date: ' + availability.date}">Details</p>
                 </div>
-                <div class="availability-badges">
-                    <span class="badge" th:text="${'Time zone: ' + availability.timeZone}">Asia/Dhaka</span>
-                    <span class="badge" th:text="${availability.slotDurationMinutes + ' min'}">15 min</span>
-                </div>
             </div>
 
-            <div th:if="${!availability.active or #lists.isEmpty(availability.slots.?[selectable])}" class="notice">
-                <strong>No bookable slots available</strong> — please choose another date or specialist.
-            </div>
+            <p th:if="${!availability.active or #lists.isEmpty(availability.slots)}" class="notice">
+                No appointments on this date.
+            </p>
+            <p th:if="${availability.active and !#lists.isEmpty(availability.slots) and #lists.isEmpty(availability.slots.?[selectable])}"
+               class="notice">No open slots on this date.</p>
 
             <form th:if="${availability.active and !#lists.isEmpty(availability.slots.?[selectable])}"
                   method="post" th:action="@{/appointments/book}" class="booking-form">
                 <input type="hidden" name="doctorId" th:value="${availability.doctorId}">
                 <input type="hidden" name="date" th:value="${availability.date}">
 
-                <label class="booking-label">Step 3 — Choose an open slot</label>
-                <div class="slot-grid" role="radiogroup" aria-label="Available booking slots">
-                    <label th:each="slot : ${availability.slots}"
-                           class="slot-card"
-                           th:classappend="${slot.selectable ? ' slot-available' : (slot.status == 'BOOKED' ? ' slot-booked' : ' slot-past')}">
-                        <input type="radio"
-                               name="startTime"
-                               required
-                               th:value="${slot.startTime}"
-                               th:disabled="${!slot.selectable}"
-                               th:checked="${slot.selectable and selectedStartTime == slot.startTime}">
-                        <span class="slot-time" th:text="${slot.startTime + ' – ' + slot.endTime}">09:00 – 09:15</span>
-                        <span class="slot-status" th:text="${slot.status}">AVAILABLE</span>
-                    </label>
-                </div>
-
                 <label class="booking-reason">
                     <span>Visit reason (optional)</span>
-                    <textarea name="reason" rows="3" maxlength="250"
-                              placeholder="Briefly describe your consultation reason (max 250 characters)"
-                              th:text="${reason}"></textarea>
+                    <textarea name="reason" rows="2" maxlength="250" th:text="${reason}"></textarea>
                 </label>
 
                 <div class="booking-actions">
-                    <button type="submit" id="confirm-booking-btn">Confirm booking</button>
-                    <a class="outline" href="/availability">Back to availability</a>
-                    <a class="outline" href="/appointments/my">My Appointments</a>
+                    <button type="submit" id="confirm-booking-btn">Send Request</button>
+                    <a class="outline" th:href="@{/appointments/my}">My Appointments</a>
                 </div>
             </form>
         </section>
     </div>
 </main>
+<script>
+    const search = document.getElementById('doctor-search');
+    if (search) {
+        const doctors = document.getElementById('booking-doctor');
+        const options = [...doctors.options];
+        const message = document.getElementById('doctor-search-result');
+        const submit = doctors.form.querySelector('button[type="submit"]');
+        search.addEventListener('input', () => {
+            const terms = search.value.trim().toLocaleLowerCase().split(/\s+/);
+            const selected = doctors.value;
+            const matches = options.filter(option => terms.every(term =>
+                option.textContent.toLocaleLowerCase().includes(term)));
+            doctors.replaceChildren(...matches);
+            if (matches.some(option => option.value === selected)) doctors.value = selected;
+            doctors.disabled = submit.disabled = matches.length === 0;
+            message.hidden = matches.length !== 0;
+        });
+    }
+</script>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

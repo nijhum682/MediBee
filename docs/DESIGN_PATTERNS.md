@@ -44,3 +44,9 @@ classDiagram
   * `AppointmentStore` → `JpaAppointmentStore` (`!local`) / `InMemoryAppointmentStore` (`local`)
   * `BookedSlotReader` → `JpaBookedSlotReader` (`!local`) / `InMemoryAppointmentStore` (`local`)
   * `DoctorScheduleClient` → `IdentityDoctorScheduleClient`
+
+## 3. Workspace integration
+
+- **Factory** uses `GatewayRestClientFactory` to configure gateway timeouts and forward the signed-in user's token for authenticated calls.
+- **Adapter** uses `IdentityDoctorScheduleClient` to translate the public doctor directory and clinical schedules into the appointment service's own model.
+- **Facade** uses `VisitCompletionFacade` to check for a saved consultation and prescription, finish the queue entry, and update the consultation status using one appointment ID.

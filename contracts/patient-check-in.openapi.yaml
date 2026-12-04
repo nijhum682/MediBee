@@ -44,9 +44,61 @@ paths:
           description: Missing or invalid authentication
         '403':
           description: Caller is not an assigned assistant or authorized staff
+  /api/v1/appointments/{appointmentId}/accept:
+    post:
+      summary: Transition an assigned appointment request from BOOKED to ACCEPTED
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/AuthorizationHeader'
+      responses:
+        '200':
+          description: Appointment request updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckInAppointment'
+        '401':
+          description: Missing or invalid authentication
+        '403':
+          description: Staff member is not authorized for this appointment
+        '404':
+          description: Appointment not found
+        '409':
+          description: Appointment already has a different decision
+  /api/v1/appointments/{appointmentId}/reject:
+    post:
+      summary: Transition an assigned appointment request from BOOKED to REJECTED
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/AuthorizationHeader'
+      responses:
+        '200':
+          description: Appointment request updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckInAppointment'
+        '401':
+          description: Missing or invalid authentication
+        '403':
+          description: Staff member is not authorized for this appointment
+        '404':
+          description: Appointment not found
+        '409':
+          description: Appointment already has a different decision
   /api/v1/appointments/{appointmentId}/check-in:
     post:
-      summary: Check in a booked appointment (BOOKED -> CHECKED_IN)
+      summary: Check in an approved appointment (ACCEPTED -> CHECKED_IN)
       parameters:
         - in: path
           name: appointmentId
@@ -112,7 +164,7 @@ components:
         startTime: { type: string }
         endTime: { type: string }
         timeZone: { type: string }
-        status: { type: string, enum: [BOOKED, CHECKED_IN, IN_QUEUE, COMPLETED, CANCELLED, NO_SHOW] }
+        status: { type: string, enum: [BOOKED, ACCEPTED, REJECTED, CHECKED_IN, IN_QUEUE, COMPLETED, CANCELLED, NO_SHOW] }
         reason: { type: string, nullable: true }
         checkedInAt: { type: string, format: date-time, nullable: true }
         checkedInBy: { type: string, format: uuid, nullable: true }

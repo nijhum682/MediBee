@@ -25,6 +25,16 @@ try {
     foreach ($module in $modules) {
         $jar = Join-Path $projectRoot "$($module.Path)/target/$($module.Name)-0.1.0-SNAPSHOT.jar"
         $javaArgs = @('-Xms32m','-Xmx160m','-XX:+UseSerialGC','-XX:MaxMetaspaceSize=128m','-XX:ReservedCodeCacheSize=48m','-jar',"`"$jar`"",'--spring.profiles.active=local','--server.address=127.0.0.1',"--server.port=$($module.Port)")
+        if ($module.Name -eq 'appointment-queue-service') {
+            $javaArgs += "--medibee.appointments.identity-url=http://127.0.0.1:$($modules[0].Port)"
+        }
+        if ($module.Name -eq 'patient-medical-service') {
+            $javaArgs += @(
+                "--medibee.identity.base-url=http://127.0.0.1:$($modules[0].Port)",
+                "--medibee.appointment.base-url=http://127.0.0.1:$($modules[1].Port)",
+                '--medibee.clinical.verify-remote=true'
+            )
+        }
         if ($module.Name -eq 'api-gateway') {
             $routeNames = @('identity','appointments','medical')
             for ($index=0; $index -lt 3; $index++) {

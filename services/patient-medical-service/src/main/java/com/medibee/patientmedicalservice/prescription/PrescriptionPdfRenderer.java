@@ -72,7 +72,8 @@ public class PrescriptionPdfRenderer {
         lines.add("------------------------------------------------------------------------");
         lines.add("Patient Name: " + valueOrDash(rx.patientName())
                 + "   |   Gender: " + valueOrDash(rx.patientGender())
-                + "   |   Age: " + valueOrDash(rx.patientAge()));
+                + "   |   Age: " + valueOrDash(rx.patientAge())
+                + "   |   Weight: " + valueOrDash(rx.patientWeight()));
         lines.add("------------------------------------------------------------------------");
 
         if (!rx.chiefComplaints().isEmpty()) {

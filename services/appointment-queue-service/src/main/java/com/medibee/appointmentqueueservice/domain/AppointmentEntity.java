@@ -34,10 +34,10 @@ public class AppointmentEntity {
     @Column(name = "appointment_date", nullable = false)
     private LocalDate appointmentDate;
 
-    @Column(name = "slot_start", nullable = false)
+    @Column(name = "slot_start")
     private LocalTime slotStart;
 
-    @Column(name = "slot_end", nullable = false)
+    @Column(name = "slot_end")
     private LocalTime slotEnd;
 
     @Column(name = "time_zone", nullable = false, length = 64)
@@ -109,6 +109,12 @@ public class AppointmentEntity {
         this.checkedInBy = checkedInBy;
         this.checkedInAt = now;
         this.updatedAt = now;
+    }
+
+    public void assignSlot(LocalTime start, LocalTime end, Instant now) {
+        this.slotStart = start;
+        this.slotEnd = end;
+        updateStatus(AppointmentStatus.ACCEPTED, now);
     }
 
     public void updateStatus(AppointmentStatus newStatus, Instant now) {

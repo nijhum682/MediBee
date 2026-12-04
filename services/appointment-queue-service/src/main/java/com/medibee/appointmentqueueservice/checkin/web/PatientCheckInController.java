@@ -53,4 +53,23 @@ public class PatientCheckInController {
         CallerPrincipal staff = staffIdentityExtractor.requireCheckInStaff(authorization, rawStaffId, rawRole);
         return checkInService.checkIn(staff, appointmentId);
     }
+    @PostMapping("/{appointmentId}/accept")
+    public CheckInAppointmentDto acceptAppointment(
+            @PathVariable UUID appointmentId,
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @RequestHeader(value = "X-Staff-Id", required = false) String rawStaffId,
+            @RequestHeader(value = "X-User-Role", required = false) String rawRole) {
+        CallerPrincipal staff = staffIdentityExtractor.requireCheckInStaff(authorization, rawStaffId, rawRole);
+        return checkInService.accept(staff, appointmentId);
+    }
+
+    @PostMapping("/{appointmentId}/reject")
+    public CheckInAppointmentDto rejectAppointment(
+            @PathVariable UUID appointmentId,
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @RequestHeader(value = "X-Staff-Id", required = false) String rawStaffId,
+            @RequestHeader(value = "X-User-Role", required = false) String rawRole) {
+        CallerPrincipal staff = staffIdentityExtractor.requireCheckInStaff(authorization, rawStaffId, rawRole);
+        return checkInService.reject(staff, appointmentId);
+    }
 }

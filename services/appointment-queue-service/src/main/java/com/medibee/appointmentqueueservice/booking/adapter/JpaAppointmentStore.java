@@ -11,6 +11,7 @@ import com.medibee.appointmentqueueservice.domain.AppointmentStatus;
 import com.medibee.appointmentqueueservice.repository.AppointmentRepository;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -37,11 +38,11 @@ public class JpaAppointmentStore implements AppointmentStore {
     @Override
     @Transactional
     public AppointmentRecord createBooking(AppointmentRecord candidate) {
-        if (appointmentRepository.existsByPatientIdAndAppointmentDateAndSlotStartAndStatusNot(
+        if (candidate.slotStart() != null && appointmentRepository.existsByPatientIdAndAppointmentDateAndSlotStartAndStatusNotIn(
                 candidate.patientId(),
                 candidate.appointmentDate(),
                 candidate.slotStart(),
-                AppointmentStatus.CANCELLED)) {
+                List.of(AppointmentStatus.CANCELLED, AppointmentStatus.REJECTED))) {
             throw new SlotConflictException("You already have an active appointment at this time");
         }
 
@@ -91,8 +92,11 @@ public class JpaAppointmentStore implements AppointmentStore {
     @Override
     @Transactional
     public AppointmentRecord saveCancellation(UUID appointmentId, String cancellationReason, Instant cancelledAt) {
-        AppointmentEntity entity = appointmentRepository.findById(appointmentId)
+        AppointmentEntity entity = appointmentRepository.findByIdForUpdate(appointmentId)
                 .orElseThrow(() -> new AppointmentNotFoundException("Appointment not found: " + appointmentId));
+        if (entity.getStatus() != AppointmentStatus.BOOKED && entity.getStatus() != AppointmentStatus.ACCEPTED) {
+            throw new SlotConflictException("Appointment can no longer be cancelled");
+        }
         entity.markCancelled(cancellationReason, cancelledAt);
         AppointmentEntity saved = appointmentRepository.saveAndFlush(entity);
         DoctorInfo doctorInfo = resolveDoctorInfo(saved.getDoctorId());
@@ -101,13 +105,36 @@ public class JpaAppointmentStore implements AppointmentStore {
 
     @Override
     @Transactional
+    public AppointmentRecord assignRequestedSlot(UUID id, LocalTime start, LocalTime end, Instant now) {
+        AppointmentEntity request = appointmentRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new AppointmentNotFoundException("Appointment not found: " + id));
+        if (request.getStatus() != AppointmentStatus.BOOKED || request.getSlotStart() != null) {
+            throw new SlotConflictException("Request already has a decision or a time");
+        }
+        if (appointmentRepository.existsByPatientIdAndAppointmentDateAndSlotStartAndStatusNotIn(
+                request.getPatientId(), request.getAppointmentDate(), start,
+                List.of(AppointmentStatus.CANCELLED, AppointmentStatus.REJECTED))) {
+            throw new SlotConflictException("Patient already has an appointment at this time");
+        }
+        request.assignSlot(start, end, now);
+        try {
+            appointmentRepository.saveAndFlush(request);
+        } catch (DataIntegrityViolationException ex) {
+            throw new SlotConflictException("Selected time slot is already booked");
+        }
+        DoctorInfo doctor = resolveDoctorInfo(request.getDoctorId());
+        return toRecord(request, doctor.name(), doctor.department());
+    }
+
+    @Override
+    @Transactional
     public AppointmentRecord saveCheckIn(UUID appointmentId, UUID checkedInBy, Instant checkedInAt) {
-        AppointmentEntity entity = appointmentRepository.findById(appointmentId)
+        AppointmentEntity entity = appointmentRepository.findByIdForUpdate(appointmentId)
                 .orElseThrow(() -> new AppointmentNotFoundException("Appointment not found: " + appointmentId));
         if (entity.getStatus() == AppointmentStatus.CHECKED_IN) {
             throw new SlotConflictException("Appointment is already checked in");
         }
-        if (entity.getStatus() != AppointmentStatus.BOOKED) {
+        if (entity.getStatus() != AppointmentStatus.ACCEPTED) {
             throw new SlotConflictException(
                     "Cannot check in appointment with status " + entity.getStatus());
         }
@@ -124,7 +151,7 @@ public class JpaAppointmentStore implements AppointmentStore {
             AppointmentStatus expectedStatus,
             AppointmentStatus newStatus,
             Instant updatedAt) {
-        AppointmentEntity entity = appointmentRepository.findById(appointmentId)
+        AppointmentEntity entity = appointmentRepository.findByIdForUpdate(appointmentId)
                 .orElseThrow(() -> new AppointmentNotFoundException("Appointment not found: " + appointmentId));
         if (entity.getStatus() != expectedStatus) {
             throw new SlotConflictException(

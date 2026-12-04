@@ -16,6 +16,7 @@ import com.medibee.patientmedicalservice.patient.MedicalExceptions.ForbiddenExce
 import com.medibee.patientmedicalservice.patient.PatientProfileRepository;
 import com.medibee.patientmedicalservice.prescription.IssuePrescriptionRequest.PrescriptionItemRequest;
 import com.medibee.patientmedicalservice.security.AuthenticatedUser;
+import com.medibee.patientmedicalservice.vitals.VitalSignRepository;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
@@ -42,6 +43,9 @@ class PrescriptionServiceTest {
     @Mock
     private ConsultationRepository consultationRepository;
 
+    @Mock
+    private VitalSignRepository vitalSignRepository;
+
     private PrescriptionService service;
 
     @BeforeEach
@@ -51,6 +55,7 @@ class PrescriptionServiceTest {
                 clinicalAuthClient,
                 patientProfileRepository,
                 consultationRepository,
+                vitalSignRepository,
                 new PrescriptionPdfRenderer());
     }
 
@@ -122,5 +127,35 @@ class PrescriptionServiceTest {
         byte[] pdf = service.renderPrescriptionPdf(new AuthenticatedUser(ownerPatientId, "PATIENT"), prescriptionId);
         String header = new String(pdf, 0, 8, StandardCharsets.US_ASCII);
         assertTrue(header.startsWith("%PDF-1.4"));
+    }
+
+    @Test
+    void retryingIssuePrescriptionUpdatesExistingWithoutDuplicate() {
+        UUID doctorId = UUID.randomUUID();
+        UUID patientId = UUID.randomUUID();
+        UUID appointmentId = UUID.randomUUID();
+        UUID existingRxId = UUID.randomUUID();
+        AuthenticatedUser doctor = new AuthenticatedUser(doctorId, "DOCTOR");
+
+        Prescription existing = new Prescription(
+                existingRxId, appointmentId, patientId, doctorId,
+                "Old diagnosis", null, null, null, List.of(), Instant.now(), Instant.now());
+
+        when(clinicalAuthClient.verifyAppointment(appointmentId))
+                .thenReturn(Optional.of(new AppointmentSummary(appointmentId, patientId, doctorId, "IN_CONSULTATION")));
+        when(repository.findByAppointmentId(appointmentId)).thenReturn(Optional.of(existing));
+        when(repository.save(any(Prescription.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        IssuePrescriptionRequest retryRequest = new IssuePrescriptionRequest(
+                "Updated diagnosis",
+                "CBC",
+                "5 Days",
+                "Rest",
+                List.of(new PrescriptionItemRequest("Napa", "500mg", "1+0+1", "5 days", null)));
+
+        PrescriptionResponse response = service.issuePrescription(doctor, appointmentId, retryRequest);
+
+        assertEquals(existingRxId, response.id());
+        assertEquals("Updated diagnosis", response.diagnosisSummary());
     }
 }
