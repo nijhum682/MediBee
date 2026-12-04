@@ -29,6 +29,14 @@ public class InMemoryConsultationRepository implements ConsultationRepository {
     }
 
     @Override
+    public List<ConsultationRecord> findByDoctorIdentityId(UUID doctorIdentityId) {
+        return byAppointmentId.values().stream()
+                .filter(c -> doctorIdentityId.equals(c.getDoctorIdentityId()))
+                .sorted(Comparator.comparing(ConsultationRecord::getUpdatedAt).reversed())
+                .toList();
+    }
+
+    @Override
     public ConsultationRecord save(ConsultationRecord record) {
         byAppointmentId.put(record.getAppointmentId(), record);
         return record;

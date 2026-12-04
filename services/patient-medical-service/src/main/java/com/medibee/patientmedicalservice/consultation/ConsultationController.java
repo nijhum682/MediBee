@@ -54,4 +54,10 @@ public class ConsultationController {
         AuthenticatedUser actor = identityResolver.resolve(request);
         return service.getConsultationsByPatient(actor, patientIdentityId);
     }
+
+    @GetMapping("/doctors/me/consultations")
+    public List<DoctorVisitHistoryResponse> getMyCompletedConsultations(HttpServletRequest request) {
+        AuthenticatedUser actor = identityResolver.resolve(request);
+        return service.getDoctorCompletedVisits(actor);
+    }
 }

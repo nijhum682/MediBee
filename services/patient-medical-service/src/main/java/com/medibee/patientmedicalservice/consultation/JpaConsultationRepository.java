@@ -30,6 +30,14 @@ public class JpaConsultationRepository implements ConsultationRepository {
     }
 
     @Override
+    public List<ConsultationRecord> findByDoctorIdentityId(UUID doctorIdentityId) {
+        return jpaRepository.findByDoctorIdentityIdOrderByUpdatedAtDesc(doctorIdentityId)
+                .stream()
+                .map(ConsultationEntity::toDomain)
+                .toList();
+    }
+
+    @Override
     public ConsultationRecord save(ConsultationRecord record) {
         return jpaRepository.save(ConsultationEntity.fromDomain(record)).toDomain();
     }
