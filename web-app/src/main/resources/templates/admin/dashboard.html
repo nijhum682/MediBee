@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Hospital Administration')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="admin-main">
+    <section class="admin-header">
+        <div>
+            <div class="eyebrow">HOSPITAL ADMINISTRATION</div>
+            <h1 th:text="${dashboardHeading}">Hospital Administration</h1>
+            <p th:text="${dashboardSubtitle}">Review staff applications, manage account statuses, and audit decisions.</p>
+        </div>
+        <div class="admin-header-actions">
+            <a class="outline" href="/admin/departments">Departments &amp; Policy</a>
+            <a class="outline" href="/admin/doctors">Doctor Directory</a>
+            <a class="outline" href="/admin/audit-logs">Audit Log</a>
+            <a class="outline" href="/admin/staff">All Staff</a>
+            <a class="button" href="/admin/staff/new">+ Create Staff Account</a>
+        </div>
+    </section>
+
+    <section class="kpi-grid">
+        <a class="kpi-card kpi-pending" href="/admin/staff?status=PENDING">
+            <span class="kpi-label">Pending Review</span>
+            <strong class="kpi-value" th:text="${pendingStaff.counts().pending()}">0</strong>
+            <small>Awaiting credential approval</small>
+        </a>
+        <a class="kpi-card kpi-active" href="/admin/staff?status=ACTIVE">
+            <span class="kpi-label">Active Staff</span>
+            <strong class="kpi-value" th:text="${pendingStaff.counts().active()}">0</strong>
+            <small>Approved doctors &amp; assistants</small>
+        </a>
+        <a class="kpi-card kpi-suspended" href="/admin/staff?status=SUSPENDED">
+            <span class="kpi-label">Suspended</span>
+            <strong class="kpi-value" th:text="${pendingStaff.counts().suspended()}">0</strong>
+            <small>Temporarily blocked access</small>
+        </a>
+        <a class="kpi-card kpi-rejected" href="/admin/staff?status=REJECTED">
+            <span class="kpi-label">Rejected</span>
+            <strong class="kpi-value" th:text="${pendingStaff.counts().rejected()}">0</strong>
+            <small>Declined applications</small>
+        </a>
+    </section>
+
+    <section class="admin-split">
+        <article class="panel admin-panel">
+            <div class="panel-head">
+                <div>
+                    <h2>Pending Staff Applications</h2>
+                    <p class="muted">Verify BMDC credentials and supporting documents before granting access.</p>
+                </div>
+                <a class="outline btn-sm" href="/admin/staff?status=PENDING">View All →</a>
+            </div>
+
+            <div class="empty-state" th:if="${#lists.isEmpty(pendingStaff.accounts())}">
+                <strong>No pending applications</strong>
+                <p class="muted">All submitted staff registrations have been reviewed.</p>
+            </div>
+
+            <div class="staff-queue" th:if="${!#lists.isEmpty(pendingStaff.accounts())}">
+                <div class="queue-item" th:each="staff : ${pendingStaff.accounts()}">
+                    <div class="queue-info">
+                        <div class="queue-title">
+                            <strong th:text="${staff.fullName()}">Dr. Pending</strong>
+                            <span class="badge" th:text="${staff.role()}">DOCTOR</span>
+                            <span class="status-pill status-pending" th:text="${staff.status()}">PENDING</span>
+                        </div>
+                        <div class="queue-meta">
+                            <span th:text="${staff.email()}">email@medibee.local</span>
+                            <span th:if="${staff.bmdcNumber() != null}" th:text="'BMDC: ' + ${staff.bmdcNumber()}">BMDC</span>
+                            <span th:if="${staff.department() != null}" th:text="'Dept: ' + ${staff.department()}">Dept</span>
+                        </div>
+                    </div>
+                    <a class="button btn-sm" th:href="@{/admin/staff/{id}(id=${staff.id()})}">Review →</a>
+                </div>
+            </div>
+        </article>
+
+        <div class="admin-side-stack">
+            <article class="panel admin-panel">
+                <div class="panel-head">
+                    <div>
+                        <h2>Recent Audit Decisions</h2>
+                        <p class="muted">Latest approval, rejection, and status changes.</p>
+                    </div>
+                    <a class="outline btn-sm" href="/admin/audit-logs">Full Log →</a>
+                </div>
+
+                <div class="empty-state" th:if="${#lists.isEmpty(recentLogs)}">
+                    <p class="muted">No admin decisions recorded in this session yet.</p>
+                </div>
+
+                <ul class="audit-list" th:if="${!#lists.isEmpty(recentLogs)}">
+                    <li class="audit-item" th:each="log : ${recentLogs}">
+                        <div class="audit-top">
+                            <span class="status-pill" th:classappend="'status-' + ${#strings.toLowerCase(log.newStatus())}" th:text="${log.action()}">APPROVED</span>
+                            <span class="muted" th:text="${#temporals.format(log.occurredAt(), 'yyyy-MM-dd HH:mm')}">2026-11-28</span>
+                        </div>
+                        <strong th:text="${log.staffName()} + ' (' + ${log.staffEmail()} + ')'">Staff</strong>
+                        <small class="muted" th:if="${log.reason() != null}" th:text="${log.reason()}">Reason</small>
+                        <small class="muted" th:text="'By ' + ${log.actorName()} + ' (' + ${log.actorEmail()} + ')'">Actor</small>
+                    </li>
+                </ul>
+            </article>
+
+            <article class="panel admin-panel">
+                <h2>Signed-in Administrator</h2>
+                <p><strong th:text="${currentUser.fullName()}">Admin</strong> · <span th:text="${currentUser.email()}">admin@medibee.local</span></p>
+                <p class="muted" th:if="${serviceSummary != null and serviceSummary['scope'] != null}">
+                    Verified API Scope: <strong th:text="${serviceSummary['scope']}">ADMIN</strong>
+                </p>
+            </article>
+        </div>
+    </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

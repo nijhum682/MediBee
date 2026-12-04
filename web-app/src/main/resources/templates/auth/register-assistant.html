@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Medical Assistant Signup')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+    <section class="auth auth-register">
+        <aside class="auth-aside">
+            <div class="eyebrow">ASSISTANT ACCOUNT</div>
+            <h1>Support care delivery with MediBee.</h1>
+            <p>Submit your profile and verification documents to assist clinical teams with check-ins, queues, and vitals.</p>
+            <ul class="auth-highlights">
+                <li>
+                    <span class="highlight-icon" aria-hidden="true">✧</span>
+                    <div>
+                        <strong>Clinical support role</strong>
+                        <small>Coordinate patient check-ins, queues, and vitals for your assigned unit.</small>
+                    </div>
+                </li>
+                <li>
+                    <span class="highlight-icon" aria-hidden="true">◷</span>
+                    <div>
+                        <strong>Initial PENDING status</strong>
+                        <small>Staff features remain locked until a hospital administrator approves your account.</small>
+                    </div>
+                </li>
+                <li>
+                    <span class="highlight-icon" aria-hidden="true">✓</span>
+                    <div>
+                        <strong>Identity &amp; qualification</strong>
+                        <small>Attach supporting documents in PDF, PNG, or JPEG format.</small>
+                    </div>
+                </li>
+            </ul>
+            <p class="muted auth-signin-note">Already approved? <a href="/login">Sign in here →</a></p>
+        </aside>
+
+        <article class="panel" th:if="${registeredAccount != null}">
+            <div class="eyebrow">APPLICATION SUBMITTED</div>
+            <h2>Thank you, <span th:text="${registeredAccount['fullName']}">Assistant</span>.</h2>
+            <div class="alert-success" role="status" th:text="${successMessage}"></div>
+            <p class="muted">
+                Role: <strong th:text="${registeredAccount['role']}">ASSISTANT</strong> ·
+                Status: <strong th:text="${registeredAccount['status']}">PENDING</strong>
+            </p>
+            <div class="form-actions">
+                <a class="button" href="/register">Back to Registration</a>
+            </div>
+        </article>
+
+        <article class="panel" th:if="${registeredAccount == null}">
+            <h2>Medical assistant signup</h2>
+            <p>Fill in your details below. Passwords must be at least 8 characters.</p>
+
+            <div class="alert-error" role="alert" th:if="${errorMessage != null}" th:text="${errorMessage}"></div>
+
+            <form th:action="@{/register/assistant}" th:object="${assistantForm}" method="post" enctype="multipart/form-data" novalidate>
+                <div class="form-row">
+                    <label>
+                        Full name
+                        <input type="text" th:field="*{fullName}" placeholder="Nusrat Jahan" autocomplete="name" required>
+                        <span class="field-error" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></span>
+                    </label>
+
+                    <label>
+                        Department (optional)
+                        <input type="text" th:field="*{department}" placeholder="Outpatient Check-in">
+                        <span class="field-error" th:if="${#fields.hasErrors('department')}" th:errors="*{department}"></span>
+                    </label>
+                </div>
+
+                <div class="form-row">
+                    <label>
+                        Email address
+                        <input type="email" th:field="*{email}" placeholder="assistant@medibee.org" autocomplete="email" required>
+                        <span class="field-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></span>
+                    </label>
+
+                    <label>
+                        Phone number
+                        <input type="tel" th:field="*{phone}" placeholder="+8801811000000" autocomplete="tel" required>
+                        <span class="field-error" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></span>
+                    </label>
+                </div>
+
+                <label>
+                    Verification documents (PDF, PNG, or JPEG)
+                    <input type="file" name="documents" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" multiple required>
+                    <span class="field-error" th:if="${#fields.hasErrors('documents')}" th:errors="*{documents}"></span>
+                </label>
+
+                <div class="form-row">
+                    <label>
+                        Password
+                        <input type="password" th:field="*{password}" placeholder="At least 8 characters" autocomplete="new-password" required>
+                        <span class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></span>
+                    </label>
+
+                    <label>
+                        Confirm password
+                        <input type="password" th:field="*{confirmPassword}" placeholder="Re-enter password" autocomplete="new-password" required>
+                        <span class="field-error" th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}"></span>
+                    </label>
+                </div>
+
+                <button type="submit" class="button submit-full">Submit assistant application</button>
+            </form>
+
+            <p class="muted auth-switch-note">Doctor with BMDC ID? <a href="/register/doctor">Switch to doctor signup</a> · <a href="/register">All roles →</a></p>
+        </article>
+    </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
