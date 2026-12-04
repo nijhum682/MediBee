@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Assistant Vitals Entry')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main>
+    <div class="page-heading patient-header">
+        <div>
+            <span class="eyebrow">CLINICAL WORKFLOW</span>
+            <h1>Patient Vitals Entry</h1>
+            <p>Record blood pressure, pulse, temperature, and weight before the doctor's consultation.</p>
+        </div>
+    </div>
+
+    <div class="alert-success" th:if="${saved}">
+        Vital signs recorded and shared with the treating doctor.
+    </div>
+    <div class="alert-error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+
+    <section class="patient-grid">
+        <article class="panel">
+            <h2>Record Vitals</h2>
+            <form th:action="@{/assistant/vitals}" th:object="${vitalForm}" method="post" class="profile-form">
+                <label>
+                    Appointment ID (UUID) *
+                    <input type="text" th:field="*{appointmentId}" required placeholder="e.g., 44444444-4444-4444-4444-444444444444">
+                </label>
+
+                <div class="form-grid">
+                    <label>
+                        Systolic BP (mmHg) *
+                        <input type="number" th:field="*{systolicBp}" min="50" max="260" required placeholder="120">
+                    </label>
+                    <label>
+                        Diastolic BP (mmHg) *
+                        <input type="number" th:field="*{diastolicBp}" min="30" max="160" required placeholder="80">
+                    </label>
+                    <label>
+                        Pulse (bpm) *
+                        <input type="number" th:field="*{pulseBpm}" min="20" max="250" required placeholder="72">
+                    </label>
+                    <label>
+                        Temperature (°C) *
+                        <input type="number" step="0.1" th:field="*{temperatureCelsius}" min="30.0" max="45.0" required placeholder="36.8">
+                    </label>
+                    <label>
+                        Weight (kg) *
+                        <input type="number" step="0.1" th:field="*{weightKg}" min="0.5" max="500.0" required placeholder="65.0">
+                    </label>
+                </div>
+
+                <label>
+                    Clinical Notes
+                    <textarea th:field="*{notes}" rows="2" maxlength="500" placeholder="Optional observations"></textarea>
+                </label>
+
+                <div class="form-actions">
+                    <button type="submit" class="button">Save Vitals</button>
+                </div>
+            </form>
+        </article>
+
+        <article class="panel">
+            <h2>Visit Vitals Summary</h2>
+            <p class="muted" th:if="${visitVitals == null}">No vitals recorded for this appointment yet.</p>
+            <dl class="profile-list" th:if="${visitVitals != null}">
+                <div><dt>Blood Pressure</dt><dd th:text="${visitVitals['bloodPressureDisplay']}"></dd></div>
+                <div><dt>Pulse</dt><dd th:text="${visitVitals['pulseBpm']} + ' bpm'"></dd></div>
+                <div><dt>Temperature</dt><dd th:text="${visitVitals['temperatureCelsius']} + ' °C'"></dd></div>
+                <div><dt>Weight</dt><dd th:text="${visitVitals['weightKg']} + ' kg'"></dd></div>
+                <div><dt>Notes</dt><dd th:text="${visitVitals['notes'] ?: '—'}"></dd></div>
+            </dl>
+        </article>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
