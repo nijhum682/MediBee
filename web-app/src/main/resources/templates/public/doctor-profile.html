@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${doctor != null ? doctor.fullName() : 'Doctor Profile'})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="directory-main">
+    <div class="back-link-row">
+        <a class="outline btn-sm" href="/doctors">← Back to Doctor Directory</a>
+    </div>
+
+    <section class="directory-empty" th:if="${doctor == null}">
+        <span class="directory-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4M9 9l4 4m0-4-4 4"/></svg>
+        </span>
+        <h2>Doctor profile is unavailable</h2>
+        <p>This specialist may be pending approval, inactive, or not currently published in the directory.</p>
+        <a class="button btn-sm" href="/doctors">Browse Active Doctors</a>
+    </section>
+
+    <section class="admin-split" th:if="${doctor != null}">
+        <article class="panel admin-panel">
+            <div class="doctor-card-head">
+                <span class="doctor-initials large" th:text="${#strings.substring(doctor.fullName(), 0, 2).toUpperCase()}">DR</span>
+                <div>
+                    <div class="eyebrow" th:text="${doctor.departmentName() != null ? doctor.departmentName().toUpperCase() : 'SPECIALIST'}">DEPARTMENT</div>
+                    <h1 class="profile-name" th:text="${doctor.fullName()}">Dr. Name</h1>
+                    <p class="muted" th:if="${doctor.title() != null}" th:text="${doctor.title()}">Senior Consultant</p>
+                </div>
+            </div>
+
+            <div class="doctor-badges" style="margin:12px 0">
+                <span class="status-pill status-active">APPROVED &amp; ACTIVE</span>
+                <span class="badge" th:if="${doctor.bmdcVisible() and doctor.bmdcDisplay() != null}" th:text="'BMDC: ' + ${doctor.bmdcDisplay()}">BMDC</span>
+                <span class="muted" th:if="${!doctor.bmdcVisible()}">BMDC credential verified privately per hospital policy</span>
+            </div>
+
+            <p th:if="${doctor.bio() != null}" th:text="${doctor.bio()}">Doctor bio</p>
+
+            <dl class="detail-grid">
+                <div>
+                    <dt>Department</dt>
+                    <dd th:text="${doctor.departmentName() != null ? doctor.departmentName() : 'General'}">Department</dd>
+                </div>
+                <div>
+                    <dt>Specialization</dt>
+                    <dd th:text="${doctor.specialization() != null ? doctor.specialization() : '—'}">Specialization</dd>
+                </div>
+                <div>
+                    <dt>Qualifications</dt>
+                    <dd th:text="${doctor.qualifications() != null ? doctor.qualifications() : '—'}">Qualifications</dd>
+                </div>
+                <div>
+                    <dt>Experience</dt>
+                    <dd th:text="${doctor.experienceYears() != null ? doctor.experienceYears() + ' years' : '—'}">Experience</dd>
+                </div>
+                <div>
+                    <dt>Consultation Room</dt>
+                    <dd th:text="${doctor.consultationRoom() != null ? doctor.consultationRoom() : 'Assigned at check-in'}">Room</dd>
+                </div>
+                <div>
+                    <dt>Consultation Fee</dt>
+                    <dd th:text="${doctor.consultationFee() != null ? '৳' + doctor.consultationFee() : 'Contact desk'}">Fee</dd>
+                </div>
+            </dl>
+
+            <div class="form-actions">
+                <a class="button" href="/login">Sign in to Book Appointment →</a>
+            </div>
+        </article>
+
+        <article class="panel admin-panel">
+            <div class="panel-head">
+                <div>
+                    <h2>Weekly Consultation Schedule</h2>
+                    <p class="muted">Active clinic hours available for appointment booking.</p>
+                </div>
+            </div>
+
+            <div class="empty-state" th:if="${#lists.isEmpty(doctor.schedules())}">
+                <strong>No active schedule slots published</strong>
+                <p class="muted">Please check back later or contact the hospital front desk.</p>
+            </div>
+
+            <div class="table-wrap" th:if="${!#lists.isEmpty(doctor.schedules())}">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Day</th>
+                        <th>Hours</th>
+                        <th>Slot</th>
+                        <th>Room</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="slot : ${doctor.schedules()}">
+                        <td><strong th:text="${slot.dayOfWeek()}">MONDAY</strong></td>
+                        <td th:text="${slot.startTime()} + ' – ' + ${slot.endTime()}">09:00 – 13:00</td>
+                        <td th:text="${slot.slotDurationMinutes()} + ' min (max ' + ${slot.maxPatients()} + ')'">20 min</td>
+                        <td th:text="${slot.room() != null ? slot.room() : (doctor.consultationRoom() != null ? doctor.consultationRoom() : '—')}">Room 204</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </article>
+    </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
