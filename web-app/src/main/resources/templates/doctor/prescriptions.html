@@ -8,23 +8,57 @@
     <div class="page-heading patient-header">
         <div>
             <span class="eyebrow">CLINICAL WORKFLOW</span>
-            <h1>Issue E-Prescription</h1>
-            <p>Prescribe medicines, investigations, and follow-up guidance for your patient.</p>
+            <h1>Doctor Consultation &amp; E-Prescription</h1>
+            <p>Review patient symptoms and vitals, write the prescription, and click Done to complete the visit.</p>
         </div>
         <div class="patient-actions">
-            <a class="outline" href="/doctor/consultations">Back to Consultations</a>
+            <a class="outline" href="/doctor/consultations">Consultation Notes</a>
         </div>
     </div>
 
     <div class="alert-success" th:if="${saved}">
-        E-Prescription issued successfully.
+        <span th:if="${completedVisit}">Prescription saved and visit marked COMPLETED. Moved to Previous Visits.</span>
+        <span th:if="${!completedVisit}">E-Prescription saved successfully.</span>
     </div>
+    <div class="notice" th:if="${warningMessage}" th:text="${warningMessage}"></div>
     <div class="alert-error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+
+    <section class="patient-grid" style="margin-bottom:24px;" th:if="${!#lists.isEmpty(upcomingPatients) || !#lists.isEmpty(previousPatients)}">
+        <article class="panel">
+            <h2>Upcoming Queue Patients</h2>
+            <p class="muted" th:if="${#lists.isEmpty(upcomingPatients)}">No active patients in queue.</p>
+            <div class="history-block" th:each="entry : ${upcomingPatients}">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+                    <div>
+                        <strong th:text="'Serial #' + ${entry.serialNumber} + ' · ' + ${entry.bookingReference}">Serial</strong>
+                        <span class="badge" th:text="${entry.status}">SERVING</span>
+                        <small class="muted" style="display:block;" th:text="${entry.slotStart} + ' - ' + ${entry.slotEnd}"></small>
+                    </div>
+                    <a class="button" th:href="@{/doctor/prescriptions(appointmentId=${entry.appointmentId}, entryId=${entry.entryId})}">Open</a>
+                </div>
+            </div>
+        </article>
+
+        <article class="panel">
+            <h2>Previous (Completed) Visits</h2>
+            <p class="muted" th:if="${#lists.isEmpty(previousPatients)}">No completed visits today.</p>
+            <div class="history-block" th:each="entry : ${previousPatients}">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+                    <div>
+                        <strong th:text="'Serial #' + ${entry.serialNumber} + ' · ' + ${entry.bookingReference}">Serial</strong>
+                        <span class="badge" th:text="${entry.status}">COMPLETED</span>
+                    </div>
+                    <a class="outline" th:href="@{/doctor/prescriptions(appointmentId=${entry.appointmentId})}">View Rx</a>
+                </div>
+            </div>
+        </article>
+    </section>
 
     <section class="patient-grid">
         <article class="panel">
             <h2>Prescription Form</h2>
             <form th:action="@{/doctor/prescriptions}" th:object="${prescriptionForm}" method="post" class="profile-form">
+                <input type="hidden" th:field="*{entryId}">
                 <div class="form-grid">
                     <label>
                         Appointment ID (UUID) *
@@ -83,23 +117,37 @@
                 </label>
 
                 <div class="form-actions">
-                    <button type="submit" class="button">Issue Prescription</button>
+                    <button type="submit" class="button">Done (Save &amp; Complete Visit)</button>
                 </div>
             </form>
         </article>
 
         <article class="panel">
-            <h2>Issued Prescription Preview</h2>
-            <p class="muted" th:if="${issuedPrescription == null}">No prescription issued for this appointment yet.</p>
-            <div th:if="${issuedPrescription != null}">
+            <h2>Patient Symptoms &amp; Vitals</h2>
+            <p class="muted" th:if="${visitVitals == null}">No vitals or symptoms recorded by assistant for this appointment yet.</p>
+            <div th:if="${visitVitals != null}">
+                <dl class="profile-list">
+                    <div><dt>Blood Pressure</dt><dd th:text="${visitVitals['bloodPressureDisplay']}"></dd></div>
+                    <div><dt>Pulse</dt><dd th:text="${visitVitals['pulseBpm']} + ' bpm'"></dd></div>
+                    <div><dt>Temperature</dt><dd th:text="${visitVitals['temperatureCelsius']} + ' °C'"></dd></div>
+                    <div><dt>Weight</dt><dd th:text="${visitVitals['weightKg']} + ' kg'"></dd></div>
+                </dl>
+                <div class="history-block" th:if="${!#lists.isEmpty(visitVitals['symptomsList'])}">
+                    <h3>Reported Symptoms</h3>
+                    <ul style="margin:6px 0 0;padding-left:18px;">
+                        <li th:each="sym : ${visitVitals['symptomsList']}" th:text="${sym}"></li>
+                    </ul>
+                </div>
+                <p class="muted" th:if="${visitVitals['notes'] != null}" th:text="'Assistant Note: ' + ${visitVitals['notes']}"></p>
+            </div>
+
+            <div class="history-block" th:if="${issuedPrescription != null}" style="margin-top:18px;">
+                <h2>Issued Prescription Preview</h2>
                 <p><strong>Ref:</strong> <span th:text="${issuedPrescription['referenceCode']}"></span></p>
-                <div class="history-block" th:each="item, iter : ${issuedPrescription['items']}">
+                <div th:each="item, iter : ${issuedPrescription['items']}" style="padding:6px 0;">
                     <strong th:text="${iter.count} + '. ' + ${item['medicineName']} + ' ' + ${item['dosage']}">Medicine</strong>
                     <p class="muted" th:text="${item['frequency']} + (${item['instructions'] != null} ? ' · ' + ${item['instructions']} : '') + ' · ' + ${item['duration']}"></p>
                 </div>
-                <p th:if="${issuedPrescription['followUp'] != null}">
-                    <strong>Follow-up within:</strong> <span th:text="${issuedPrescription['followUp']}"></span>
-                </p>
                 <div class="form-actions">
                     <a class="outline" th:href="@{'/patient/prescriptions/' + ${issuedPrescription['id']}}">Open Viewer</a>
                     <a class="button" th:href="@{'/patient/prescriptions/' + ${issuedPrescription['id']} + '/pdf'}">Download PDF</a>

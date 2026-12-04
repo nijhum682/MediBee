@@ -12,6 +12,8 @@ import com.medibee.patientmedicalservice.patient.PatientProfile;
 import com.medibee.patientmedicalservice.patient.PatientProfileRepository;
 import com.medibee.patientmedicalservice.prescription.IssuePrescriptionRequest.PrescriptionItemRequest;
 import com.medibee.patientmedicalservice.security.AuthenticatedUser;
+import com.medibee.patientmedicalservice.vitals.VitalSign;
+import com.medibee.patientmedicalservice.vitals.VitalSignRepository;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.Period;
@@ -31,6 +33,7 @@ public class PrescriptionService {
     private final ClinicalAuthorizationClient clinicalAuthClient;
     private final PatientProfileRepository patientProfileRepository;
     private final ConsultationRepository consultationRepository;
+    private final VitalSignRepository vitalSignRepository;
     private final PrescriptionPdfRenderer pdfRenderer;
 
     public PrescriptionService(
@@ -38,11 +41,13 @@ public class PrescriptionService {
             ClinicalAuthorizationClient clinicalAuthClient,
             PatientProfileRepository patientProfileRepository,
             ConsultationRepository consultationRepository,
+            VitalSignRepository vitalSignRepository,
             PrescriptionPdfRenderer pdfRenderer) {
         this.repository = repository;
         this.clinicalAuthClient = clinicalAuthClient;
         this.patientProfileRepository = patientProfileRepository;
         this.consultationRepository = consultationRepository;
+        this.vitalSignRepository = vitalSignRepository;
         this.pdfRenderer = pdfRenderer;
     }
 
@@ -57,8 +62,8 @@ public class PrescriptionService {
         AppointmentSummary appointment = clinicalAuthClient.verifyAppointment(appointmentId)
                 .orElseThrow(() -> new NotFoundException("Appointment not found: " + appointmentId));
 
-        if ("CANCELLED".equalsIgnoreCase(appointment.status())) {
-            throw new BadRequestException("Cannot issue a prescription for a cancelled appointment");
+        if ("CANCELLED".equalsIgnoreCase(appointment.status()) || "REJECTED".equalsIgnoreCase(appointment.status())) {
+            throw new BadRequestException("Cannot issue a prescription for a cancelled or declined appointment");
         }
 
         if (!actor.userId().equals(appointment.doctorIdentityId())) {
@@ -138,6 +143,7 @@ public class PrescriptionService {
         Optional<DoctorProfileSummary> doctorOpt = clinicalAuthClient.fetchDoctorProfile(p.getDoctorIdentityId());
         Optional<PatientProfile> patientOpt = patientProfileRepository.findByIdentityUserId(p.getPatientIdentityId());
         Optional<ConsultationRecord> consultationOpt = consultationRepository.findByAppointmentId(p.getAppointmentId());
+        Optional<VitalSign> vitalOpt = vitalSignRepository.findByAppointmentId(p.getAppointmentId());
 
         String doctorName = doctorOpt.map(DoctorProfileSummary::fullName).orElse(null);
         String doctorQualifications = doctorOpt.map(DoctorProfileSummary::qualifications).orElse(null);
@@ -149,10 +155,13 @@ public class PrescriptionService {
         String patientAge = patientOpt.map(PatientProfile::getDateOfBirth)
                 .map(this::formatAge)
                 .orElse(null);
+        String patientWeight = vitalOpt.map(v -> v.getWeightKg() + " kg").orElse(null);
 
         List<String> chiefComplaints = consultationOpt
                 .map(ConsultationRecord::getChiefComplaint)
                 .map(PrescriptionResponse::splitLines)
+                .filter(list -> !list.isEmpty())
+                .or(() -> vitalOpt.map(VitalSign::getSymptoms).map(PrescriptionResponse::splitLines))
                 .orElse(List.of());
 
         return PrescriptionResponse.from(
@@ -164,6 +173,7 @@ public class PrescriptionService {
                 patientName,
                 patientGender,
                 patientAge,
+                patientWeight,
                 chiefComplaints);
     }
 

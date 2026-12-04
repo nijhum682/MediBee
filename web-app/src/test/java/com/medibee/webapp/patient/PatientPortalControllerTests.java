@@ -32,7 +32,7 @@ class PatientPortalControllerTests {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Patient Dashboard")))
                 .andExpect(content().string(containsString("Complete Profile")))
-                .andExpect(content().string(containsString("Care History")));
+                .andExpect(content().string(containsString("Previous Visits")));
     }
 
     @Test
