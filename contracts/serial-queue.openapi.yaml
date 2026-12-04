@@ -1,0 +1,228 @@
+openapi: 3.0.3
+info:
+  title: MediBee Serial Queue Management API
+  version: 0.5.0
+  description: >
+    Contract for feature/serial-queue (Member 2). Supports creating queue sessions, issuing
+    concurrency-safe serials for CHECKED_IN appointments, call-next, skip, complete, and
+    auditable queue events scoped strictly to the owning doctor or assigned assistant.
+servers:
+  - url: http://localhost:8080
+paths:
+  /api/v1/appointments/queues/sessions:
+    post:
+      summary: Create or retrieve the queue session for a doctor on a date
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationHeader'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateQueueSessionRequest'
+      responses:
+        '200':
+          description: Queue session opened or retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueueBoardResponse'
+        '401':
+          description: Missing or invalid authentication
+        '403':
+          description: Caller is not the doctor, their assigned assistant, or admin
+  /api/v1/appointments/queues/current:
+    get:
+      summary: Get the current queue board, entries, checked-in candidates, and audit events
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationHeader'
+        - in: query
+          name: doctorId
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - in: query
+          name: date
+          required: false
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Current queue board
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueueBoardResponse'
+        '403':
+          description: Caller cannot view another doctor's queue
+  /api/v1/appointments/{appointmentId}/queue:
+    post:
+      summary: Issue the next serial number for a CHECKED_IN appointment
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/AuthorizationHeader'
+      responses:
+        '201':
+          description: Serial issued and appointment moved to IN_QUEUE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueueEntry'
+        '403':
+          description: Another doctor's assistant or unauthorized caller
+        '404':
+          description: Appointment not found
+        '409':
+          description: Appointment not CHECKED_IN or serial already issued
+  /api/v1/appointments/queues/sessions/{sessionId}/call-next:
+    post:
+      summary: Call the next WAITING patient in serial order (SERVING)
+      parameters:
+        - in: path
+          name: sessionId
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/AuthorizationHeader'
+      responses:
+        '200':
+          description: Next serial called
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueueEntry'
+        '403':
+          description: Another doctor's assistant or unauthorized caller
+        '409':
+          description: Another patient is currently SERVING or no WAITING patients remain
+  /api/v1/appointments/queues/entries/{entryId}/skip:
+    post:
+      summary: Skip a WAITING or SERVING queue entry with an auditable event
+      parameters:
+        - in: path
+          name: entryId
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/AuthorizationHeader'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QueueActionRequest'
+      responses:
+        '200':
+          description: Queue entry skipped
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueueEntry'
+  /api/v1/appointments/queues/entries/{entryId}/complete:
+    post:
+      summary: Complete the currently SERVING queue entry and mark appointment COMPLETED
+      parameters:
+        - in: path
+          name: entryId
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/AuthorizationHeader'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QueueActionRequest'
+      responses:
+        '200':
+          description: Queue entry and appointment completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueueEntry'
+components:
+  parameters:
+    AuthorizationHeader:
+      in: header
+      name: Authorization
+      required: true
+      schema:
+        type: string
+  schemas:
+    CreateQueueSessionRequest:
+      type: object
+      properties:
+        doctorId: { type: string, format: uuid, nullable: true }
+        date: { type: string, format: date, nullable: true }
+    QueueActionRequest:
+      type: object
+      properties:
+        reason: { type: string, maxLength: 250 }
+    QueueEntry:
+      type: object
+      required: [entryId, sessionId, appointmentId, bookingReference, doctorId, patientId, serialNumber, status, slotStart, slotEnd]
+      properties:
+        entryId: { type: string, format: uuid }
+        sessionId: { type: string, format: uuid }
+        appointmentId: { type: string, format: uuid }
+        bookingReference: { type: string }
+        doctorId: { type: string, format: uuid }
+        patientId: { type: string, format: uuid }
+        serialNumber: { type: integer }
+        status: { type: string, enum: [WAITING, SERVING, SKIPPED, COMPLETED] }
+        slotStart: { type: string }
+        slotEnd: { type: string }
+        calledAt: { type: string, format: date-time, nullable: true }
+        completedAt: { type: string, format: date-time, nullable: true }
+    QueueEvent:
+      type: object
+      required: [eventId, sessionId, eventType, actorId, actorRole, occurredAt]
+      properties:
+        eventId: { type: string, format: uuid }
+        sessionId: { type: string, format: uuid }
+        entryId: { type: string, format: uuid, nullable: true }
+        appointmentId: { type: string, format: uuid, nullable: true }
+        serialNumber: { type: integer, nullable: true }
+        eventType: { type: string, enum: [SESSION_CREATED, SERIAL_ISSUED, CALLED_NEXT, SKIPPED, COMPLETED] }
+        actorId: { type: string, format: uuid }
+        actorRole: { type: string }
+        details: { type: string, nullable: true }
+        occurredAt: { type: string, format: date-time }
+    QueueBoardResponse:
+      type: object
+      required: [doctorId, date, sessionExists, sessionStatus, nextSerial, entries, readyForSerial, events]
+      properties:
+        sessionId: { type: string, format: uuid, nullable: true }
+        doctorId: { type: string, format: uuid }
+        doctorName: { type: string }
+        department: { type: string }
+        date: { type: string, format: date }
+        sessionExists: { type: boolean }
+        sessionStatus: { type: string }
+        nextSerial: { type: integer }
+        nowServing:
+          $ref: '#/components/schemas/QueueEntry'
+          nullable: true
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/QueueEntry'
+        readyForSerial:
+          type: array
+          items:
+            type: object
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/QueueEvent'
