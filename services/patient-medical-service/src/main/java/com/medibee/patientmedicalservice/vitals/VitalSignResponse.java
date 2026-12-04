@@ -1,11 +1,13 @@
 package com.medibee.patientmedicalservice.vitals;
 
+import com.medibee.patientmedicalservice.prescription.PrescriptionResponse;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 /**
- * Response payload for recorded vital signs including formatted unit labels.
+ * Response payload for recorded vital signs and patient-reported symptoms.
  */
 public record VitalSignResponse(
         UUID id,
@@ -19,6 +21,8 @@ public record VitalSignResponse(
         int pulseBpm,
         BigDecimal temperatureCelsius,
         BigDecimal weightKg,
+        String symptoms,
+        List<String> symptomsList,
         String notes,
         Instant recordedAt,
         Instant updatedAt
@@ -36,6 +40,8 @@ public record VitalSignResponse(
                 v.getPulseBpm(),
                 v.getTemperatureCelsius(),
                 v.getWeightKg(),
+                v.getSymptoms(),
+                PrescriptionResponse.splitLines(v.getSymptoms()),
                 v.getNotes(),
                 v.getRecordedAt(),
                 v.getUpdatedAt());

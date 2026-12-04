@@ -38,6 +38,7 @@
             <span><strong>Patient Name:</strong> <span th:text="${prescription['patientName'] ?: '—'}"></span></span>
             <span><strong>Gender:</strong> <span th:text="${prescription['patientGender'] ?: '—'}"></span></span>
             <span><strong>Age:</strong> <span th:text="${prescription['patientAge'] ?: '—'}"></span></span>
+            <span th:if="${prescription['patientWeight'] != null}"><strong>Weight:</strong> <span th:text="${prescription['patientWeight']}"></span></span>
         </div>
 
         <div class="rx-body">

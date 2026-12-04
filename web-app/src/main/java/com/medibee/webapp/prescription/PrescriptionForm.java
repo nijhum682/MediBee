@@ -9,6 +9,7 @@ import java.util.List;
 public class PrescriptionForm {
 
     private String appointmentId;
+    private String entryId;
     private String diagnosisSummary;
     private String investigations;
     private String followUp;
@@ -21,6 +22,9 @@ public class PrescriptionForm {
 
     public String getAppointmentId() { return appointmentId; }
     public void setAppointmentId(String appointmentId) { this.appointmentId = appointmentId; }
+
+    public String getEntryId() { return entryId; }
+    public void setEntryId(String entryId) { this.entryId = entryId; }
 
     public String getDiagnosisSummary() { return diagnosisSummary; }
     public void setDiagnosisSummary(String diagnosisSummary) { this.diagnosisSummary = diagnosisSummary; }

@@ -42,6 +42,9 @@ public class VitalSignEntity {
     @Column(name = "weight_kg", nullable = false, precision = 5, scale = 2)
     private BigDecimal weightKg;
 
+    @Column(length = 1000)
+    private String symptoms;
+
     @Column(length = 500)
     private String notes;
 
@@ -66,6 +69,7 @@ public class VitalSignEntity {
         entity.pulseBpm = v.getPulseBpm();
         entity.temperatureCelsius = v.getTemperatureCelsius();
         entity.weightKg = v.getWeightKg();
+        entity.symptoms = v.getSymptoms();
         entity.notes = v.getNotes();
         entity.recordedAt = v.getRecordedAt();
         entity.updatedAt = v.getUpdatedAt();
@@ -84,6 +88,7 @@ public class VitalSignEntity {
                 pulseBpm,
                 temperatureCelsius,
                 weightKg,
+                symptoms,
                 notes,
                 recordedAt,
                 updatedAt);
