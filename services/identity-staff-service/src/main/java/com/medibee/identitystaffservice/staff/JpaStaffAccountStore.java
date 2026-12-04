@@ -1,5 +1,6 @@
 package com.medibee.identitystaffservice.staff;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.context.annotation.Profile;
@@ -23,6 +24,11 @@ public class JpaStaffAccountStore implements StaffAccountStore {
     @Override
     public Optional<StaffAccount> findById(UUID id) {
         return repository.findById(id);
+    }
+
+    @Override
+    public List<StaffAccount> findAllOrderByCreatedAtDesc() {
+        return repository.findAllByOrderByCreatedAtDesc();
     }
 
     @Override

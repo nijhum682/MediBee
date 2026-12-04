@@ -28,7 +28,16 @@ public class MedicalSecurityConfig {
                         .accessDeniedHandler((req, res, deniedEx) ->
                                 res.sendError(HttpServletResponse.SC_FORBIDDEN, "Forbidden")))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/actuator/health", "/api/v1/medical/status").permitAll()
+                        .requestMatchers(
+                                "/actuator/health",
+                                "/api/v1/medical/status",
+                                "/api/v1/medical/assistant/**",
+                                "/api/v1/medical/patients/**",
+                                "/api/v1/medical/appointments/**",
+                                "/api/v1/medical/consultations/**",
+                                "/api/v1/medical/prescriptions/**",
+                                "/api/v1/medical/vitals/**")
+                        .permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();
