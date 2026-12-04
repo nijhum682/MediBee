@@ -23,16 +23,6 @@ public class DashboardController {
         this.adminStaffClient = adminStaffClient;
     }
 
-    @GetMapping("/patient/dashboard")
-    public String patientDashboard(@AuthenticationPrincipal AuthenticatedUser user, Model model) {
-        return renderDashboard(
-                model,
-                user,
-                "Patient Portal",
-                "Book appointments, track your queue position, and view prescriptions.",
-                "/api/v1/identity/patient/me/summary");
-    }
-
     @GetMapping("/doctor/dashboard")
     public String doctorDashboard(@AuthenticationPrincipal AuthenticatedUser user, Model model) {
         return renderDashboard(

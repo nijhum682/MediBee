@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Issue E-Prescription')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main>
+    <div class="page-heading patient-header">
+        <div>
+            <span class="eyebrow">CLINICAL WORKFLOW</span>
+            <h1>Issue E-Prescription</h1>
+            <p>Prescribe medicines, investigations, and follow-up guidance for your patient.</p>
+        </div>
+        <div class="patient-actions">
+            <a class="outline" href="/doctor/consultations">Back to Consultations</a>
+        </div>
+    </div>
+
+    <div class="alert-success" th:if="${saved}">
+        E-Prescription issued successfully.
+    </div>
+    <div class="alert-error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+
+    <section class="patient-grid">
+        <article class="panel">
+            <h2>Prescription Form</h2>
+            <form th:action="@{/doctor/prescriptions}" th:object="${prescriptionForm}" method="post" class="profile-form">
+                <div class="form-grid">
+                    <label>
+                        Appointment ID (UUID) *
+                        <input type="text" th:field="*{appointmentId}" required placeholder="e.g., 44444444-4444-4444-4444-444444444444">
+                    </label>
+                    <label>
+                        Follow-up Within
+                        <input type="text" th:field="*{followUp}" maxlength="255" placeholder="e.g., 3 Days">
+                    </label>
+                </div>
+
+                <div class="form-grid">
+                    <label>
+                        Diagnosis Summary
+                        <input type="text" th:field="*{diagnosisSummary}" maxlength="500" placeholder="e.g., Viral fever">
+                    </label>
+                    <label>
+                        Investigations (comma or line separated)
+                        <input type="text" th:field="*{investigations}" maxlength="1000" placeholder="e.g., CBC with ESR, Dengue NS1 Ag">
+                    </label>
+                </div>
+
+                <h2 class="form-section-title">Medicines (Rx)</h2>
+                <div id="rx-items-container">
+                    <div class="rx-form-row" th:each="item, stat : *{items}">
+                        <div class="form-grid">
+                            <label>
+                                Medicine Name *
+                                <input type="text" th:field="*{items[__${stat.index}__].medicineName}" maxlength="150" required placeholder="e.g., Tab. Napa Extend">
+                            </label>
+                            <label>
+                                Dosage *
+                                <input type="text" th:field="*{items[__${stat.index}__].dosage}" maxlength="100" required placeholder="e.g., 665 mg">
+                            </label>
+                            <label>
+                                Frequency *
+                                <input type="text" th:field="*{items[__${stat.index}__].frequency}" maxlength="100" required placeholder="e.g., 1+1+1">
+                            </label>
+                            <label>
+                                Duration *
+                                <input type="text" th:field="*{items[__${stat.index}__].duration}" maxlength="100" required placeholder="e.g., 3 days">
+                            </label>
+                        </div>
+                        <label>
+                            Instructions
+                            <input type="text" th:field="*{items[__${stat.index}__].instructions}" maxlength="500" placeholder="e.g., After meal / if fever">
+                        </label>
+                    </div>
+                </div>
+
+                <button type="button" class="outline" id="add-medicine-btn" style="margin-top:8px;">+ Add Another Medicine</button>
+
+                <label>
+                    General Advice
+                    <textarea th:field="*{generalInstructions}" rows="2" maxlength="1000" placeholder="Rest and hydration guidance"></textarea>
+                </label>
+
+                <div class="form-actions">
+                    <button type="submit" class="button">Issue Prescription</button>
+                </div>
+            </form>
+        </article>
+
+        <article class="panel">
+            <h2>Issued Prescription Preview</h2>
+            <p class="muted" th:if="${issuedPrescription == null}">No prescription issued for this appointment yet.</p>
+            <div th:if="${issuedPrescription != null}">
+                <p><strong>Ref:</strong> <span th:text="${issuedPrescription['referenceCode']}"></span></p>
+                <div class="history-block" th:each="item, iter : ${issuedPrescription['items']}">
+                    <strong th:text="${iter.count} + '. ' + ${item['medicineName']} + ' ' + ${item['dosage']}">Medicine</strong>
+                    <p class="muted" th:text="${item['frequency']} + (${item['instructions'] != null} ? ' · ' + ${item['instructions']} : '') + ' · ' + ${item['duration']}"></p>
+                </div>
+                <p th:if="${issuedPrescription['followUp'] != null}">
+                    <strong>Follow-up within:</strong> <span th:text="${issuedPrescription['followUp']}"></span>
+                </p>
+                <div class="form-actions">
+                    <a class="outline" th:href="@{'/patient/prescriptions/' + ${issuedPrescription['id']}}">Open Viewer</a>
+                    <a class="button" th:href="@{'/patient/prescriptions/' + ${issuedPrescription['id']} + '/pdf'}">Download PDF</a>
+                </div>
+            </div>
+        </article>
+    </section>
+</main>
+
+<script>
+(function(){
+  var btn=document.getElementById('add-medicine-btn'), container=document.getElementById('rx-items-container');
+  if(!btn||!container) return;
+  btn.addEventListener('click',function(){
+    var idx=container.querySelectorAll('.rx-form-row').length;
+    var row=document.createElement('div');
+    row.className='rx-form-row';
+    row.style.borderTop='1px solid var(--line)';
+    row.style.paddingTop='12px';
+    row.style.marginTop='12px';
+    row.innerHTML=
+      '<div class="form-grid">'
+      +'<label>Medicine Name *<input type="text" name="items['+idx+'].medicineName" maxlength="150" required placeholder="e.g., Cap. Sergel"></label>'
+      +'<label>Dosage *<input type="text" name="items['+idx+'].dosage" maxlength="100" required placeholder="e.g., 20 mg"></label>'
+      +'<label>Frequency *<input type="text" name="items['+idx+'].frequency" maxlength="100" required placeholder="e.g., 1+0+1"></label>'
+      +'<label>Duration *<input type="text" name="items['+idx+'].duration" maxlength="100" required placeholder="e.g., 10 days"></label>'
+      +'</div>'
+      +'<label>Instructions<input type="text" name="items['+idx+'].instructions" maxlength="500" placeholder="e.g., 15 minutes before meal"></label>';
+    container.appendChild(row);
+  });
+})();
+</script>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
