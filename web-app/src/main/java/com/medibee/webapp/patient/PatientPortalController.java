@@ -41,8 +41,8 @@ public class PatientPortalController {
     public PatientPortalController(@Value("${medibee.gateway-url}") String gatewayUrl, BookingGatewayClient bookingClient) {
         this.bookingClient = bookingClient;
         var factory = new JdkClientHttpRequestFactory(
-                java.net.http.HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build());
-        factory.setReadTimeout(Duration.ofSeconds(3));
+                java.net.http.HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build());
+        factory.setReadTimeout(Duration.ofSeconds(10));
         this.client = RestClient.builder().baseUrl(gatewayUrl).requestFactory(factory).build();
     }
 
