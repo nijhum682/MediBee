@@ -108,10 +108,11 @@ public class JpaAppointmentStore implements AppointmentStore {
     public AppointmentRecord assignRequestedSlot(UUID id, LocalTime start, LocalTime end, Instant now) {
         AppointmentEntity request = appointmentRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new AppointmentNotFoundException("Appointment not found: " + id));
-        if (request.getStatus() != AppointmentStatus.BOOKED || request.getSlotStart() != null) {
-            throw new SlotConflictException("Request already has a decision or a time");
+        if (request.getStatus() != AppointmentStatus.BOOKED) {
+            throw new SlotConflictException("Request already has a decision");
         }
-        if (appointmentRepository.existsByPatientIdAndAppointmentDateAndSlotStartAndStatusNotIn(
+        if (!start.equals(request.getSlotStart())
+                && appointmentRepository.existsByPatientIdAndAppointmentDateAndSlotStartAndStatusNotIn(
                 request.getPatientId(), request.getAppointmentDate(), start,
                 List.of(AppointmentStatus.CANCELLED, AppointmentStatus.REJECTED))) {
             throw new SlotConflictException("Patient already has an appointment at this time");
