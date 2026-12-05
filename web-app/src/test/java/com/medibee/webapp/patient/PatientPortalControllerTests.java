@@ -31,7 +31,7 @@ class PatientPortalControllerTests {
         mvc.perform(get("/patient/dashboard"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Patient Dashboard")))
-                .andExpect(content().string(containsString("Complete Profile")))
+                .andExpect(content().string(containsString("Book Appointment")))
                 .andExpect(content().string(containsString("Previous Visits")));
     }
 
