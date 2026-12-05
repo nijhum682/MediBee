@@ -17,6 +17,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
@@ -198,7 +199,7 @@ public class DashboardController {
         return "admin/dashboard";
     }
 
-    @GetMapping("/access-denied")
+    @RequestMapping("/access-denied")
     public String accessDenied(HttpServletResponse response) {
         response.setStatus(HttpStatus.FORBIDDEN.value());
         return "auth/access-denied";
