@@ -140,17 +140,17 @@ class DoctorAssistantDashboardIsolationTests {
         mvc.perform(get("/assistant/dashboard").session(asst1Session))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Dr. One")))
-                .andExpect(content().string(containsString("MB-DOC1-01")))
+                .andExpect(content().string(containsString("Checkup")))
                 .andExpect(content().string(containsString("Doctor Schedule")))
                 .andExpect(content().string(not(containsString("Dr. Two"))))
-                .andExpect(content().string(not(containsString("MB-DOC2-01"))));
+                .andExpect(content().string(not(containsString("Headache"))));
 
         mvc.perform(get("/assistant/dashboard").session(asst2Session))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Dr. Two")))
-                .andExpect(content().string(containsString("MB-DOC2-01")))
+                .andExpect(content().string(containsString("Headache")))
                 .andExpect(content().string(not(containsString("Dr. One"))))
-                .andExpect(content().string(not(containsString("MB-DOC1-01"))));
+                .andExpect(content().string(not(containsString("Checkup"))));
 
         // Role boundaries enforced
         mvc.perform(get("/assistant/dashboard").session(doc1Session)).andExpect(status().isForbidden());

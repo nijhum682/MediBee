@@ -46,7 +46,7 @@
         <a class="button nav-register" href="/register">Register <span aria-hidden="true">→</span></a>
     </div>
     <div class="nav-actions" th:if="${currentUser != null}">
-        <a class="nav-user-pill" th:href="${currentUser.role() == 'PATIENT'} ? @{/patient/profile} : ${currentUser.dashboardPath()}" th:text="${currentUser.fullName()} + ' · ' + ${currentUser.roleLabel()}">Dashboard</a>
+        <a class="nav-user-pill" th:href="${currentUser.role() == 'PATIENT'} ? @{/patient/profile} : (${currentUser.role() == 'DOCTOR'} ? @{/doctor/profile} : ${currentUser.dashboardPath()})" th:text="${currentUser.fullName()} + ' · ' + ${currentUser.roleLabel()}">Dashboard</a>
         <form th:action="@{/logout}" method="post" class="nav-logout-form">
             <button type="submit" class="nav-login nav-logout">Logout</button>
         </form>

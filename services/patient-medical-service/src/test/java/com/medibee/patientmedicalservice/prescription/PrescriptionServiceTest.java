@@ -125,8 +125,11 @@ class PrescriptionServiceTest {
                 new AuthenticatedUser(otherPatientId, "PATIENT"), prescriptionId));
 
         byte[] pdf = service.renderPrescriptionPdf(new AuthenticatedUser(ownerPatientId, "PATIENT"), prescriptionId);
-        String header = new String(pdf, 0, 8, StandardCharsets.US_ASCII);
-        assertTrue(header.startsWith("%PDF-1.4"));
+        String pdfText = new String(pdf, StandardCharsets.US_ASCII);
+        assertTrue(pdfText.startsWith("%PDF-1.4"));
+        assertTrue(pdfText.contains("[3 2] 0 d"));
+        assertTrue(pdfText.contains("50 "));
+        assertTrue(pdfText.contains("562 "));
     }
 
     @Test
