@@ -45,6 +45,7 @@ public class IdentitySecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/actuator/health",
+                                "/actuator/prometheus",
                                 "/api/v1/identity/status",
                                 "/api/v1/identity/auth/login",
                                 "/api/v1/identity/patients/register",

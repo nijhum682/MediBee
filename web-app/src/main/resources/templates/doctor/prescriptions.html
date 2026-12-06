@@ -21,9 +21,6 @@
     <p class="muted" th:if="${visitDetailsError}" th:text="${visitDetailsError}"></p>
     <form th:unless="${visitUnavailable}" th:action="@{/doctor/prescriptions}" th:object="${prescriptionForm}" method="post" class="profile-form">
         <input type="hidden" th:field="*{appointmentId}">
-        <input type="hidden" th:field="*{followUp}">
-        <input type="hidden" th:field="*{diagnosisSummary}">
-        <input type="hidden" th:field="*{investigations}">
         <div class="doctor-visit-grid">
             <div class="doctor-visit-notes">
                 <section class="panel">
@@ -34,9 +31,23 @@
                     </div>
                 </section>
                 <section class="panel doctor-rx-section">
-                    <h2 id="visit-advice-title">Notes &amp; Advice</h2>
+                    <h2 id="visit-advice-title">Clinical Notes &amp; Advice</h2>
+                    <div class="form-grid">
+                        <label>
+                            Assessment / Diagnosis
+                            <input type="text" th:field="*{diagnosisSummary}" maxlength="500" placeholder="e.g., Acute Viral Upper Respiratory Infection">
+                        </label>
+                        <label>
+                            Investigation
+                            <input type="text" th:field="*{investigations}" maxlength="500" placeholder="e.g., CBC, CRP">
+                        </label>
+                    </div>
+                    <label>
+                        Follow-up within
+                        <input type="text" th:field="*{followUp}" maxlength="120" placeholder="e.g., After 7 days">
+                    </label>
                     <div class="assistant-fields">
-                        <label>Advice <input type="text" id="advice-input" maxlength="250"></label>
+                        <label>Advice <input type="text" id="advice-input" maxlength="250" placeholder="e.g., Drink plenty of fluids and rest"></label>
                         <button class="outline" type="button" id="add-advice">Add Note</button>
                     </div>
                     <div class="doctor-panel-scroll" tabindex="0" role="region" aria-labelledby="visit-advice-title">
@@ -99,6 +110,10 @@
     <form id="complete-visit-form" th:if="${issuedPrescription != null}" hidden
           th:action="@{/doctor/prescriptions/{id}/done(id=${prescriptionForm.appointmentId})}" method="post">
     </form>
+    <section class="doctor-rx-preview" th:if="${issuedPrescription != null}">
+        <h2 class="doctor-rx-preview-title">Patient E-Prescription Preview (A4)</h2>
+        <div th:replace="~{fragments/prescription-sheet :: sheet(${issuedPrescription})}"></div>
+    </section>
 </main>
 
 <script>
@@ -118,6 +133,10 @@
     }
   }
   window.__medibeeMarkRxDirty=markPrescriptionDirty;
+  ['diagnosisSummary','investigations','followUp'].forEach(function(id){
+    var el=document.getElementById(id);
+    if(el) el.addEventListener('input', markPrescriptionDirty);
+  });
 
   if(btn&&container){
     btn.addEventListener('click',function(){

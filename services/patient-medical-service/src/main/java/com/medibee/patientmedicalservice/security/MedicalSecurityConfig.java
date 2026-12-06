@@ -30,6 +30,7 @@ public class MedicalSecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/actuator/health",
+                                "/actuator/prometheus",
                                 "/api/v1/medical/status",
                                 "/api/v1/medical/assistant/**",
                                 "/api/v1/medical/patients/**",

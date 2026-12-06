@@ -10,10 +10,26 @@
     </section>
 
     <section class="panel" aria-labelledby="doctor-appointments">
-        <h2 id="doctor-appointments">Today's Appointments</h2>
+        <div class="doctor-panel-head">
+            <h2 id="doctor-appointments"
+                th:text="${isToday ? 'Today''s Appointments' : 'Appointments (' + selectedDate + ')'}">Today's Appointments</h2>
+            <div class="doctor-toolbar">
+                <input type="search"
+                       id="doctor-appointment-search"
+                       class="doctor-search-input"
+                       placeholder="Search patient, ref, or serial..."
+                       aria-label="Search appointments">
+                <form method="get" th:action="@{/doctor/dashboard}" class="doctor-date-form">
+                    <input type="date" name="date" th:value="${selectedDate}" aria-label="Appointment date" required>
+                    <button class="button" type="submit">Show</button>
+                </form>
+            </div>
+        </div>
         <div class="doctor-panel-scroll" tabindex="0" role="region" aria-labelledby="doctor-appointments">
-            <p class="muted" th:if="${#lists.isEmpty(upcomingAppointments)}">No upcoming patients today.</p>
-            <div class="assistant-request" th:each="appt : ${upcomingAppointments}">
+            <p class="muted" th:if="${#lists.isEmpty(upcomingAppointments)}"
+               th:text="${isToday ? 'No upcoming patients today.' : 'No upcoming patients for this date.'}">No upcoming patients today.</p>
+            <p class="muted" id="doctor-search-empty" hidden>No matching appointments.</p>
+            <div class="assistant-request doctor-appointment-row" th:each="appt : ${upcomingAppointments}">
                 <div>
                     <strong th:text="${patientNames[appt.patientId()] ?: appt.bookingReference()}">Patient name</strong>
                     <span class="badge" th:if="${appt.serialNumber() != null}"
@@ -62,5 +78,25 @@
     </section>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
+<script>
+    (() => {
+        const searchInput = document.getElementById('doctor-appointment-search');
+        const rows = Array.from(document.querySelectorAll('.doctor-appointment-row'));
+        const emptyNotice = document.getElementById('doctor-search-empty');
+        if (!searchInput || rows.length === 0) return;
+        searchInput.addEventListener('input', () => {
+            const q = searchInput.value.trim().toLowerCase();
+            let visibleCount = 0;
+            rows.forEach((row) => {
+                const match = !q || row.textContent.toLowerCase().includes(q);
+                row.style.display = match ? '' : 'none';
+                if (match) visibleCount++;
+            });
+            if (emptyNotice) {
+                emptyNotice.hidden = visibleCount > 0;
+            }
+        });
+    })();
+</script>
 </body>
 </html>
