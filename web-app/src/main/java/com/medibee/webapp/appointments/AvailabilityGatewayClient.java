@@ -2,6 +2,7 @@ package com.medibee.webapp.appointments;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.medibee.webapp.common.CacheConfig;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -9,6 +10,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -67,6 +69,10 @@ public class AvailabilityGatewayClient {
         this.objectMapper = objectMapper;
     }
 
+    @Cacheable(
+            cacheNames = CacheConfig.SCHEDULABLE_DOCTORS,
+            key = "'all'",
+            unless = "#result == null || #result.errorMessage() != null || #result.doctors().isEmpty()")
     public DoctorsResult fetchDoctors() {
         try {
             SchedulableDoctorView[] body = client.get()
