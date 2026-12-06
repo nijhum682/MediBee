@@ -22,25 +22,6 @@
         Medical records are temporarily unavailable. Please try again shortly.
     </div>
 
-    <section class="health-strip" th:if="${profile != null}">
-        <div class="health-stat">
-            <span>BLOOD GROUP</span>
-            <strong th:text="${profile['bloodGroup'] ?: 'Not set'}">Not set</strong>
-        </div>
-        <div class="health-stat">
-            <span>ALLERGIES</span>
-            <strong th:text="${profile['allergies'] ?: 'None recorded'}">None recorded</strong>
-        </div>
-        <div class="health-stat">
-            <span>CHRONIC CONDITIONS</span>
-            <strong th:text="${profile['chronicConditions'] ?: 'None recorded'}">None recorded</strong>
-        </div>
-        <div class="health-stat">
-            <span>EMERGENCY CONTACT</span>
-            <strong th:text="${profile['emergencyContactName'] ?: 'Not set'}">Not set</strong>
-        </div>
-    </section>
-
     <div class="patient-dashboard-grid">
         <section class="panel patient-appointments" aria-labelledby="upcoming-heading">
             <h2 id="upcoming-heading">Upcoming Appointments</h2>

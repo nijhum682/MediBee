@@ -48,6 +48,12 @@ public class AssistantScheduleController {
         return directory.toggleScheduleSlot(doctor, slotId);
     }
 
+    @DeleteMapping("/{slotId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public synchronized void delete(@AuthenticationPrincipal JwtClaims assistant, @PathVariable UUID slotId) {
+        directory.deleteScheduleSlot(doctorId(assistant), slotId);
+    }
+
     private void checkWindowLimit(UUID doctor, java.time.DayOfWeek day) {
         long active = directory.listDoctorSchedules(doctor).stream()
                 .filter(window -> window.active() && window.dayOfWeek() == day).count();
