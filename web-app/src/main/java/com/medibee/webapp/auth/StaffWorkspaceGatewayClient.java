@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.UUID;
 import com.medibee.webapp.common.CacheConfig;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -118,6 +119,7 @@ public class StaffWorkspaceGatewayClient {
         }
     }
 
+    @CacheEvict(cacheNames = CacheConfig.STAFF_ASSIGNMENT, allEntries = true)
     public MyAssignmentView chooseAssistant(String accessToken, UUID assistantId) {
         return client.post()
                 .uri("/api/v1/identity/staff/me/choose-assistant/{assistantId}", assistantId)
