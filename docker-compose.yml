@@ -24,6 +24,8 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/identity_db
       DB_USER: ${POSTGRES_USER}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
+      MEDIBEE_ADMIN_SIGNUP_CODE: ${MEDIBEE_ADMIN_SIGNUP_CODE:-}
+      JWT_SECRET: ${JWT_SECRET:-medibee-local-dev-jwt-signing-key-change-in-prod-32bytes}
     depends_on:
       postgres:
         condition: service_healthy

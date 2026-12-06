@@ -78,10 +78,6 @@ public class AdminStaffController {
         return adminStaffService.updateStatus(id, request.status(), request.reason(), admin);
     }
 
-    @GetMapping("/audit-logs")
-    public List<StaffAuditLogResponse> listAuditLogs() {
-        return adminStaffService.listAuditLogs();
-    }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiErrorResponse> handleValidation(MethodArgumentNotValidException ex) {

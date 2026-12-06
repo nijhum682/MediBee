@@ -12,123 +12,96 @@
         </div>
         <div class="admin-header-actions">
             <a class="outline" href="/admin/staff">← Back to Staff List</a>
-            <a class="outline" href="/admin/audit-logs">Audit Log</a>
         </div>
     </section>
 
     <div class="alert-success" th:if="${successMessage != null}" th:text="${successMessage}"></div>
     <div class="alert-error" th:if="${errorMessage != null}" th:text="${errorMessage}"></div>
 
-    <section class="admin-split">
-        <div class="admin-side-stack">
-            <article class="panel admin-panel">
-                <div class="panel-head">
-                    <h2>Account &amp; Credentials</h2>
-                    <span class="status-pill" th:classappend="'status-' + ${#strings.toLowerCase(detail.account().status())}" th:text="${detail.account().status()}">PENDING</span>
-                </div>
-
-                <dl class="detail-grid">
-                    <div>
-                        <dt>Role</dt>
-                        <dd><span class="badge" th:text="${detail.account().role()}">DOCTOR</span></dd>
-                    </div>
-                    <div>
-                        <dt>Submitted</dt>
-                        <dd th:text="${#temporals.format(detail.account().createdAt(), 'yyyy-MM-dd HH:mm')}">2026-11-28</dd>
-                    </div>
-                    <div th:if="${detail.account().bmdcNumber() != null}">
-                        <dt>BMDC Number</dt>
-                        <dd th:text="${detail.account().bmdcNumber()}">BMDC-1024</dd>
-                    </div>
-                    <div th:if="${detail.account().specialization() != null}">
-                        <dt>Specialization</dt>
-                        <dd th:text="${detail.account().specialization()}">Cardiology</dd>
-                    </div>
-                    <div th:if="${detail.account().department() != null}">
-                        <dt>Department</dt>
-                        <dd th:text="${detail.account().department()}">Outpatient</dd>
-                    </div>
-                </dl>
-
-                <h3>Verification Documents</h3>
-                <p class="muted" th:if="${#lists.isEmpty(detail.account().documents())}">
-                    No documents uploaded (admin-created or seeded account).
-                </p>
-                <ul class="doc-list" th:if="${!#lists.isEmpty(detail.account().documents())}">
-                    <li th:each="doc : ${detail.account().documents()}">
-                        <strong th:text="${doc.originalFilename()}">certificate.pdf</strong>
-                        <span class="muted" th:text="${doc.contentType()} + ' · ' + ${doc.sizeBytes()} + ' bytes'">application/pdf</span>
-                    </li>
-                </ul>
-            </article>
-
-            <article class="panel admin-panel">
-                <h2>Decision &amp; Status Management</h2>
-
-                <div th:if="${detail.account().status() == 'PENDING'}" class="decision-actions">
-                    <form th:action="@{/admin/staff/{id}/approve(id=${detail.account().id()})}" method="post" class="decision-form">
-                        <label>
-                            Approval note (optional)
-                            <input type="text" name="note" placeholder="BMDC and documents verified">
-                        </label>
-                        <button type="submit" class="button">Approve &amp; Activate Account</button>
-                    </form>
-
-                    <form th:action="@{/admin/staff/{id}/reject(id=${detail.account().id()})}" method="post" class="decision-form">
-                        <label>
-                            Rejection reason (required)
-                            <input type="text" name="reason" placeholder="Invalid or unreadable credential document" required>
-                        </label>
-                        <button type="submit" class="outline danger-btn">Reject Application</button>
-                    </form>
-                </div>
-
-                <div th:if="${detail.account().status() == 'ACTIVE'}" class="decision-actions">
-                    <form th:action="@{/admin/staff/{id}/status(id=${detail.account().id()})}" method="post" class="decision-form">
-                        <input type="hidden" name="status" value="SUSPENDED">
-                        <label>
-                            Suspension reason (required)
-                            <input type="text" name="reason" placeholder="Temporary administrative suspension" required>
-                        </label>
-                        <button type="submit" class="outline danger-btn">Suspend Account</button>
-                    </form>
-                </div>
-
-                <div th:if="${detail.account().status() == 'SUSPENDED' or detail.account().status() == 'REJECTED'}" class="decision-actions">
-                    <form th:action="@{/admin/staff/{id}/status(id=${detail.account().id()})}" method="post" class="decision-form">
-                        <input type="hidden" name="status" value="ACTIVE">
-                        <label>
-                            Activation note (optional)
-                            <input type="text" name="reason" placeholder="Credentials re-verified and cleared">
-                        </label>
-                        <button type="submit" class="button">Activate / Reinstate Account</button>
-                    </form>
-                </div>
-            </article>
-        </div>
-
+    <section class="admin-side-stack">
         <article class="panel admin-panel">
-            <h2>Auditable Decision History</h2>
-            <p class="muted">Every approval, rejection, creation, and status change is permanently logged.</p>
-
-            <div class="empty-state" th:if="${#lists.isEmpty(detail.auditLogs())}">
-                <p class="muted">No audit events recorded for this account yet.</p>
+            <div class="panel-head">
+                <h2>Account &amp; Credentials</h2>
+                <span class="status-pill" th:classappend="'status-' + ${#strings.toLowerCase(detail.account().status())}" th:text="${detail.account().status()}">PENDING</span>
             </div>
 
-            <ul class="audit-list" th:if="${!#lists.isEmpty(detail.auditLogs())}">
-                <li class="audit-item" th:each="log : ${detail.auditLogs()}">
-                    <div class="audit-top">
-                        <span class="status-pill" th:classappend="'status-' + ${#strings.toLowerCase(log.newStatus())}" th:text="${log.action()}">APPROVED</span>
-                        <span class="muted" th:text="${#temporals.format(log.occurredAt(), 'yyyy-MM-dd HH:mm:ss')}">2026-11-28</span>
-                    </div>
-                    <div>
-                        <span th:if="${log.previousStatus() != null}" th:text="${log.previousStatus()} + ' → ' + ${log.newStatus()}">PENDING → ACTIVE</span>
-                        <span th:if="${log.previousStatus() == null}" th:text="'Initial status: ' + ${log.newStatus()}">Initial status: ACTIVE</span>
-                    </div>
-                    <p class="audit-reason" th:if="${log.reason() != null}" th:text="${log.reason()}">Reason</p>
-                    <small class="muted" th:text="'Reviewed by ' + ${log.actorName()} + ' (' + ${log.actorEmail()} + ')'">Actor</small>
+            <dl class="detail-grid">
+                <div>
+                    <dt>Role</dt>
+                    <dd><span class="badge" th:text="${detail.account().role()}">DOCTOR</span></dd>
+                </div>
+                <div>
+                    <dt>Submitted</dt>
+                    <dd th:text="${#temporals.format(detail.account().createdAt(), 'yyyy-MM-dd HH:mm')}">2026-11-28</dd>
+                </div>
+                <div th:if="${detail.account().bmdcNumber() != null}">
+                    <dt>BMDC Number</dt>
+                    <dd th:text="${detail.account().bmdcNumber()}">BMDC-1024</dd>
+                </div>
+                <div th:if="${detail.account().specialization() != null}">
+                    <dt>Specialization</dt>
+                    <dd th:text="${detail.account().specialization()}">Cardiology</dd>
+                </div>
+                <div th:if="${detail.account().department() != null}">
+                    <dt>Department</dt>
+                    <dd th:text="${detail.account().department()}">Outpatient</dd>
+                </div>
+            </dl>
+
+            <h3>Verification Documents</h3>
+            <p class="muted" th:if="${#lists.isEmpty(detail.account().documents())}">
+                No documents uploaded (admin-created or seeded account).
+            </p>
+            <ul class="doc-list" th:if="${!#lists.isEmpty(detail.account().documents())}">
+                <li th:each="doc : ${detail.account().documents()}">
+                    <strong th:text="${doc.originalFilename()}">certificate.pdf</strong>
+                    <span class="muted" th:text="${doc.contentType()} + ' · ' + ${doc.sizeBytes()} + ' bytes'">application/pdf</span>
                 </li>
             </ul>
+        </article>
+
+        <article class="panel admin-panel">
+            <h2>Decision &amp; Status Management</h2>
+
+            <div th:if="${detail.account().status() == 'PENDING'}" class="decision-actions">
+                <form th:action="@{/admin/staff/{id}/approve(id=${detail.account().id()})}" method="post" class="decision-form">
+                    <label>
+                        Approval note (optional)
+                        <input type="text" name="note" placeholder="BMDC and documents verified">
+                    </label>
+                    <button type="submit" class="button">Approve &amp; Activate Account</button>
+                </form>
+
+                <form th:action="@{/admin/staff/{id}/reject(id=${detail.account().id()})}" method="post" class="decision-form">
+                    <label>
+                        Rejection reason (required)
+                        <input type="text" name="reason" placeholder="Invalid or unreadable credential document" required>
+                    </label>
+                    <button type="submit" class="outline danger-btn">Reject Application</button>
+                </form>
+            </div>
+
+            <div th:if="${detail.account().status() == 'ACTIVE'}" class="decision-actions">
+                <form th:action="@{/admin/staff/{id}/status(id=${detail.account().id()})}" method="post" class="decision-form">
+                    <input type="hidden" name="status" value="SUSPENDED">
+                    <label>
+                        Suspension reason (required)
+                        <input type="text" name="reason" placeholder="Temporary administrative suspension" required>
+                    </label>
+                    <button type="submit" class="outline danger-btn">Suspend Account</button>
+                </form>
+            </div>
+
+            <div th:if="${detail.account().status() == 'SUSPENDED' or detail.account().status() == 'REJECTED'}" class="decision-actions">
+                <form th:action="@{/admin/staff/{id}/status(id=${detail.account().id()})}" method="post" class="decision-form">
+                    <input type="hidden" name="status" value="ACTIVE">
+                    <label>
+                        Activation note (optional)
+                        <input type="text" name="reason" placeholder="Credentials re-verified and cleared">
+                    </label>
+                    <button type="submit" class="button">Activate / Reinstate Account</button>
+                </form>
+            </div>
         </article>
     </section>
 </main>

@@ -27,6 +27,8 @@ public class InMemoryStaffAccountStore implements StaffAccountStore {
                 StaffRole.DOCTOR, AccountStatus.PENDING, "BMDC-P-4410", "Cardiology", null);
         seed("Suspended Assistant", "suspended@medibee.local", "+8801711000006", demoHash,
                 StaffRole.ASSISTANT, AccountStatus.SUSPENDED, null, null, "Emergency Desk");
+        seed("Nadia Akter", "pending.assistant@medibee.local", "+8801711000007", demoHash,
+                StaffRole.ASSISTANT, AccountStatus.PENDING, null, null, "Outpatient Desk");
     }
 
     private void seed(
