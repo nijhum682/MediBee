@@ -16,10 +16,13 @@
         <section class="panel" aria-labelledby="assistant-requests">
             <div class="assistant-panel-heading">
                 <h2 id="assistant-requests">Appointment Requests</h2>
-                <form method="get" th:action="@{/assistant/dashboard}" class="assistant-fields assistant-date-form">
-                    <label>Date <input type="date" name="date" th:value="${selectedDate}" required></label>
-                    <button class="outline" type="submit">Show</button>
-                </form>
+                <div class="assistant-head-actions">
+                    <form method="get" th:action="@{/assistant/dashboard}" class="assistant-fields assistant-date-form">
+                        <label>Date <input type="date" name="date" th:value="${selectedDate}" required></label>
+                        <button class="outline" type="submit">Show</button>
+                    </form>
+                    <button type="button" class="assistant-expand-arrow" data-expand-panel aria-expanded="false" aria-label="Expand appointment requests" title="Expand">&#9662;</button>
+                </div>
             </div>
             <div class="assistant-panel-scroll" tabindex="0" role="region" aria-labelledby="assistant-requests">
                 <p class="alert-error" th:if="${requestsError}" th:text="${requestsError}"></p>
@@ -51,8 +54,11 @@
                 </div>
             </div>
         </section>
-        <section class="panel" aria-labelledby="assistant-schedule">
-            <h2 id="assistant-schedule">Doctor Schedule</h2>
+        <section class="panel assistant-schedule-panel" id="assistant-schedule-panel" aria-labelledby="assistant-schedule">
+            <div class="assistant-schedule-head">
+                <h2 id="assistant-schedule">Doctor Schedule</h2>
+                <button type="button" class="assistant-expand-arrow" data-expand-panel aria-expanded="false" aria-label="Expand doctor schedule" title="Expand">&#9662;</button>
+            </div>
             <div class="assistant-panel-scroll" tabindex="0" role="region" aria-labelledby="assistant-schedule">
                 <form th:action="@{/assistant/schedules}" method="post" class="assistant-schedule-form">
                     <input type="hidden" name="date" th:value="${selectedDate}">
@@ -73,15 +79,24 @@
                 </form>
                 <div class="assistant-request assistant-schedule-row" th:each="window : ${schedules}">
                     <span th:text="|${#strings.capitalize(#strings.toLowerCase(window.dayOfWeek().name()))} · ${#temporals.format(window.startTime(), 'h:mm a')} – ${#temporals.format(window.endTime(), 'h:mm a')}|"></span>
-                    <form th:action="@{/assistant/schedules/{id}/toggle(id=${window.id()})}" method="post">
-                        <input type="hidden" name="date" th:value="${selectedDate}">
-                        <button class="outline" type="submit" th:text="${window.active() ? 'Disable' : 'Enable'}">Disable</button>
-                    </form>
+                    <div class="assistant-schedule-actions">
+                        <form th:action="@{/assistant/schedules/{id}/toggle(id=${window.id()})}" method="post">
+                            <input type="hidden" name="date" th:value="${selectedDate}">
+                            <button class="outline" type="submit" th:text="${window.active() ? 'Disable' : 'Enable'}">Disable</button>
+                        </form>
+                        <form th:action="@{/assistant/schedules/{id}/delete(id=${window.id()})}" method="post">
+                            <input type="hidden" name="date" th:value="${selectedDate}">
+                            <button class="outline danger-btn" type="submit">Delete</button>
+                        </form>
+                    </div>
                 </div>
             </div>
         </section>
         <section class="panel" aria-labelledby="assistant-accepted">
-            <h2 id="assistant-accepted">Accepted Patients</h2>
+            <div class="assistant-schedule-head">
+                <h2 id="assistant-accepted">Accepted Patients</h2>
+                <button type="button" class="assistant-expand-arrow" data-expand-panel aria-expanded="false" aria-label="Expand accepted patients" title="Expand">&#9662;</button>
+            </div>
             <div class="assistant-panel-scroll" tabindex="0" role="region" aria-labelledby="assistant-accepted"
                  th:with="visibleAccepted=${acceptedPatients != null ? acceptedPatients : appointmentRequests.?[status() == 'ACCEPTED' or status() == 'CHECKED_IN' or status() == 'IN_QUEUE']}">
                 <p class="muted" th:if="${#lists.isEmpty(visibleAccepted)}">
@@ -98,7 +113,10 @@
             </div>
         </section>
         <section class="panel assistant-symptoms" aria-labelledby="assistant-symptoms">
-            <h2 id="assistant-symptoms">Patient Symptoms</h2>
+            <div class="assistant-schedule-head">
+                <h2 id="assistant-symptoms">Patient Symptoms</h2>
+                <button type="button" class="assistant-expand-arrow" data-expand-panel aria-expanded="false" aria-label="Expand patient symptoms" title="Expand">&#9662;</button>
+            </div>
             <div class="assistant-panel-scroll" tabindex="0" role="region" aria-labelledby="assistant-symptoms">
                 <p th:if="${#lists.isEmpty(symptomPatients)}">No approved appointments for this date.</p>
                 <div class="assistant-request" th:each="visit : ${symptomPatients}"
@@ -193,6 +211,18 @@
         if (!addSymptom() || !symptomNotes.value) event.preventDefault();
     });
     updateSymptoms();
+</script>
+<script>
+    document.querySelectorAll('[data-expand-panel]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const panel = btn.closest('.panel');
+            if (!panel) return;
+            const expanded = panel.classList.toggle('is-expanded');
+            btn.setAttribute('aria-expanded', String(expanded));
+            btn.innerHTML = expanded ? '&#9652;' : '&#9662;';
+            btn.title = expanded ? 'Collapse' : 'Expand';
+        });
+    });
 </script>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>

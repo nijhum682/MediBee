@@ -56,6 +56,9 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/medical_db
       DB_USER: ${POSTGRES_USER}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
+      IDENTITY_URL: http://identity-staff-service:8081
+      APPOINTMENT_URL: http://appointment-queue-service:8082
+      JWT_SECRET: ${JWT_SECRET:-medibee-local-dev-jwt-signing-key-change-in-prod-32bytes}
     depends_on:
       postgres:
         condition: service_healthy
