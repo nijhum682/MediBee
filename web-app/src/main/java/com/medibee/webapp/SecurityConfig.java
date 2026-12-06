@@ -38,6 +38,7 @@ public class SecurityConfig {
                                 "/register/patient",
                                 "/register/doctor",
                                 "/register/assistant",
+                                "/register/admin",
                                 "/doctors",
                                 "/doctors/**",
                                 "/availability",

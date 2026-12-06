@@ -10,6 +10,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -44,9 +45,29 @@ public class DoctorAssignmentLookupController {
         return assignmentService.getMyAssignment(staff);
     }
 
+    @GetMapping("/staff/me/pending-assistants")
+    @PreAuthorize("hasRole('DOCTOR')")
+    public List<StaffAccountResponse> listPendingUnassignedAssistants() {
+        return assignmentService.listPendingUnassignedAssistants();
+    }
+
+    @PostMapping("/staff/me/choose-assistant/{assistantId}")
+    @PreAuthorize("hasRole('DOCTOR')")
+    public DoctorAssignmentResponse chooseAssistant(
+            @PathVariable UUID assistantId,
+            @AuthenticationPrincipal JwtClaims doctor) {
+        return assignmentService.chooseAssistantForDoctor(assistantId, doctor);
+    }
+
     @ExceptionHandler({StaffNotFoundException.class, AssignmentNotFoundException.class})
     public ResponseEntity<ApiErrorResponse> handleNotFound(RuntimeException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ApiErrorResponse(ex.getMessage()));
+    }
+
+    @ExceptionHandler(AssignmentConflictException.class)
+    public ResponseEntity<ApiErrorResponse> handleConflict(AssignmentConflictException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(new ApiErrorResponse(ex.getMessage()));
     }
 

@@ -63,6 +63,15 @@ public class StaffWorkspaceGatewayClient {
             Instant updatedAt) {
     }
 
+    public record PendingAssistantView(
+            UUID id,
+            String fullName,
+            String email,
+            String phone,
+            String department,
+            String status) {
+    }
+
     private final RestClient client;
 
     public StaffWorkspaceGatewayClient(@Value("${medibee.gateway-url}") String gatewayUrl) {
@@ -91,6 +100,30 @@ public class StaffWorkspaceGatewayClient {
         } catch (Exception ex) {
             return Optional.empty();
         }
+    }
+
+    public List<PendingAssistantView> fetchPendingUnassignedAssistants(String accessToken) {
+        if (accessToken == null || accessToken.isBlank()) {
+            return List.of();
+        }
+        try {
+            PendingAssistantView[] body = client.get()
+                    .uri("/api/v1/identity/staff/me/pending-assistants")
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                    .retrieve()
+                    .body(PendingAssistantView[].class);
+            return body == null ? List.of() : Arrays.asList(body);
+        } catch (Exception ex) {
+            return List.of();
+        }
+    }
+
+    public MyAssignmentView chooseAssistant(String accessToken, UUID assistantId) {
+        return client.post()
+                .uri("/api/v1/identity/staff/me/choose-assistant/{assistantId}", assistantId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                .retrieve()
+                .body(MyAssignmentView.class);
     }
 
     public List<DoctorUpcomingAppointmentView> fetchDoctorUpcomingAppointments(

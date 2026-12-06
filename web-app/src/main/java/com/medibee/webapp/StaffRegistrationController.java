@@ -19,6 +19,7 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.multipart.MultipartFile;
@@ -30,6 +31,37 @@ public class StaffRegistrationController {
 
     public StaffRegistrationController(GatewayRestClientFactory clientFactory) {
         this.client = clientFactory.createClient(Duration.ofSeconds(3), Duration.ofSeconds(5));
+    }
+
+    @GetMapping("/register/admin")
+    public String showAdminForm() {
+        return "auth/register-admin";
+    }
+
+    @PostMapping("/register/admin")
+    public String submitAdminForm(@RequestParam String fullName, @RequestParam String email,
+            @RequestParam String phone, @RequestParam String password, @RequestParam String code, Model model) {
+        try {
+            client.post().uri("/api/v1/identity/auth/register-admin")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(Map.of("fullName", fullName, "email", email, "phone", phone, "password", password, "code", code))
+                    .retrieve().toBodilessEntity();
+            return "redirect:/register/admin?created";
+        } catch (RestClientResponseException ex) {
+            String message = switch (ex.getStatusCode().value()) {
+                case 403 -> "Check your admin signup code with your system administrator.";
+                case 409 -> "An account already uses this email address.";
+                case 400 -> "Check your account details and try again.";
+                default -> "Registration is currently unavailable. Please try again shortly.";
+            };
+            model.addAttribute("errorMessage", message);
+        } catch (org.springframework.web.client.ResourceAccessException ex) {
+            model.addAttribute("errorMessage", "Registration is currently unavailable. Please try again shortly.");
+        }
+        model.addAttribute("fullName", fullName);
+        model.addAttribute("email", email);
+        model.addAttribute("phone", phone);
+        return "auth/register-admin";
     }
 
     @GetMapping("/register/doctor")
