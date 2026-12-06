@@ -137,12 +137,4 @@ public class AdminStaffController {
         return "redirect:/admin/staff/" + id;
     }
 
-    @GetMapping("/audit-logs")
-    public String auditLogs(
-            @AuthenticationPrincipal AuthenticatedUser user,
-            Model model) {
-        String token = user != null ? user.accessToken() : null;
-        model.addAttribute("auditLogs", adminStaffClient.listAuditLogs(token));
-        return "admin/audit-logs";
-    }
 }

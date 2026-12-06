@@ -1,1 +1,22 @@
-<!DOCTYPE html><html lang="en" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments/layout :: head('About')}"></head><body><header th:replace="~{fragments/layout :: header}"></header><main class="landing about-page"><section  class="info-section about-section standalone-about"><div class="info-heading"><span class="hospital-kicker">GET TO KNOW US</span><h2>About MediBee</h2></div><div class="info-content"><p>MediBee is a smart hospital management platform designed to make healthcare simpler and more connected. Patients can find doctors, book appointments, track their queue and access prescriptions, while care teams manage consultations efficiently.</p></div></section></main><footer th:replace="~{fragments/layout :: footer}"></footer></body></html>
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('About')}"></head>
+<body th:with="compactAboutLayout=${true}">
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="landing about-page">
+    <section class="info-section about-section standalone-about" aria-labelledby="about-title">
+        <div class="info-heading">
+            <h1 id="about-title">About MediBee</h1>
+        </div>
+        <div class="info-content">
+            <p>MediBee brings appointment booking, queue updates, and visit records together for MediBee Hospital in Khulna.</p>
+            <h2>For patients</h2>
+            <p>Browse doctors by specialty, check their schedules, and request an appointment. After approval, your dashboard shows your serial number and which serial is being served. You can also review past visits and download prescriptions.</p>
+            <h2>For care teams</h2>
+            <p>Medical assistants manage appointments and record symptoms before the visit. Doctors can review those notes, create prescriptions, and complete visits from their workspace.</p>
+        </div>
+    </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

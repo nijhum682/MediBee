@@ -190,33 +190,6 @@ paths:
           description: Consultation records returned
         '403':
           description: Access denied
-  /api/v1/medical/assistant/prompts:
-    get:
-      summary: Get hospital assistant disclaimer and suggested FAQ prompts
-      responses:
-        '200':
-          description: Prompts and disclaimer returned
-  /api/v1/medical/assistant/ask:
-    post:
-      summary: Ask the hospital FAQ and appointment guidance assistant (no diagnosis or prescriptions)
-      responses:
-        '200':
-          description: Assistant response returned with general-information disclaimer
-        '400':
-          description: Invalid or blank question
-        '404':
-          description: Profile not created yet
-    put:
-      summary: Create or update authenticated patient's own profile
-      responses:
-        '200':
-          description: Patient profile created or updated
-        '400':
-          description: Validation error or invalid identity
-        '401':
-          description: Authentication required
-        '403':
-          description: Non-patient role forbidden
   /api/v1/medical/appointments/{appointmentId}/vitals:
     put:
       summary: Record or update vital signs for an authorized visit (assigned assistant only)
@@ -391,20 +364,6 @@ paths:
           description: Consultation records returned
         '403':
           description: Access denied
-  /api/v1/medical/assistant/prompts:
-    get:
-      summary: Get hospital assistant disclaimer and suggested FAQ prompts
-      responses:
-        '200':
-          description: Prompts and disclaimer returned
-  /api/v1/medical/assistant/ask:
-    post:
-      summary: Ask the hospital FAQ and appointment guidance assistant (no diagnosis or prescriptions)
-      responses:
-        '200':
-          description: Assistant response returned with general-information disclaimer
-        '400':
-          description: Invalid or blank question
   /api/v1/medical/patients/{identityUserId}:
     get:
       summary: Get patient profile by Identity user ID (patients can only read their own)
@@ -608,17 +567,3 @@ paths:
           description: Consultation records returned
         '403':
           description: Access denied
-  /api/v1/medical/assistant/prompts:
-    get:
-      summary: Get hospital assistant disclaimer and suggested FAQ prompts
-      responses:
-        '200':
-          description: Prompts and disclaimer returned
-  /api/v1/medical/assistant/ask:
-    post:
-      summary: Ask the hospital FAQ and appointment guidance assistant (no diagnosis or prescriptions)
-      responses:
-        '200':
-          description: Assistant response returned with general-information disclaimer
-        '400':
-          description: Invalid or blank question

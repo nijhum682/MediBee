@@ -1,6 +1,7 @@
 package com.medibee.webapp;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -73,7 +74,6 @@ class AdminStaffPageTests {
                 .thenReturn(new AdminStaffClient.StaffListView(
                         List.of(pendingDoc),
                         new AdminStaffClient.StaffCountsView(4, 1, 2, 1, 0)));
-        when(adminStaffClient.listAuditLogs("admin-jwt")).thenReturn(List.of(auditLog));
         when(adminStaffClient.getStaffDetail("admin-jwt", staffId))
                 .thenReturn(new AdminStaffClient.StaffDetailView(pendingDoc, List.of(auditLog)));
         when(adminStaffClient.approveStaff("admin-jwt", staffId, "Verified"))
@@ -94,13 +94,27 @@ class AdminStaffPageTests {
                 .andExpect(content().string(containsString("Pending Review")))
                 .andExpect(content().string(containsString("Dr. Pending Review")));
 
+        mvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"#contact\"")))
+                .andExpect(content().string(containsString("<h2>Contact us</h2>")));
+
+        mvc.perform(get("/").session(session))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("href=\"#contact\""))))
+                .andExpect(content().string(not(containsString("<h2>Contact us</h2>"))));
+
         mvc.perform(get("/admin/staff").session(session))
+                .andExpect(content().string(not(containsString("href=\"#contact\""))))
+                .andExpect(content().string(not(containsString("<h2>Contact us</h2>"))))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("BMDC-P-4410")));
 
         mvc.perform(get("/admin/staff/{id}", staffId).session(session))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Auditable Decision History")));
+                .andExpect(content().string(containsString("Account &amp; Credentials")))
+                .andExpect(content().string(containsString("Decision &amp; Status Management")))
+                .andExpect(content().string(not(containsString("Auditable Decision History"))));
 
         mvc.perform(post("/admin/staff/{id}/approve", staffId)
                         .session(session)
@@ -128,7 +142,6 @@ class AdminStaffPageTests {
                 .andExpect(redirectedUrl("/admin/staff/" + staffId));
 
         mvc.perform(get("/admin/audit-logs").session(session))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Staff Decision Audit Log")));
+                .andExpect(status().isNotFound());
     }
 }

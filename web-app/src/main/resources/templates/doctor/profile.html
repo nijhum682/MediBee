@@ -38,6 +38,32 @@
                 <a class="outline btn-sm" href="/doctor/dashboard">← Dashboard</a>
                 <a class="button btn-sm" href="/doctor/schedules">Manage Schedule →</a>
             </div>
+
+            <section class="panel doctor-assistant-strip" aria-labelledby="pending-assistants" style="margin-top:20px;margin-bottom:0;">
+                <div class="doctor-assistant-strip-head">
+                    <div>
+                        <h2 id="pending-assistants">Assistant Selection</h2>
+                        <p class="muted" th:if="${assignment != null}" th:text="|Current Assistant: ${assignment.assistantName()} (${assignment.assistantEmail()})|"></p>
+                        <p class="muted" th:if="${assignment == null}">No assistant currently assigned. Choose from unassigned pending requests below.</p>
+                    </div>
+                </div>
+                <p class="muted" th:if="${pendingAssistants == null or #lists.isEmpty(pendingAssistants)}" style="margin:6px 0 0;">
+                    No unassigned pending assistant requests available right now.
+                </p>
+                <div class="doctor-pending-list" th:if="${pendingAssistants != null and !#lists.isEmpty(pendingAssistants)}">
+                    <div class="doctor-pending-row" th:each="pending : ${pendingAssistants}">
+                        <div class="doctor-pending-info">
+                            <strong th:text="${pending.fullName()}">Assistant Name</strong>
+                            <span class="badge" th:if="${pending.department() != null}" th:text="${pending.department()}">Department</span>
+                            <span class="muted" th:text="${pending.email()}">email@medibee.local</span>
+                        </div>
+                        <form th:action="@{/doctor/assistant/choose}" method="post" class="doctor-pending-form">
+                            <input type="hidden" name="assistantId" th:value="${pending.id()}">
+                            <button type="submit" class="button btn-sm">Choose Assistant</button>
+                        </form>
+                    </div>
+                </div>
+            </section>
         </aside>
 
         <article class="panel">

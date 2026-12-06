@@ -8,12 +8,11 @@
         <div>
             <div class="eyebrow">HOSPITAL ADMINISTRATION</div>
             <h1 th:text="${dashboardHeading}">Hospital Administration</h1>
-            <p th:text="${dashboardSubtitle}">Review staff applications, manage account statuses, and audit decisions.</p>
+            <p th:text="${dashboardSubtitle}">Review staff applications and manage account statuses.</p>
         </div>
         <div class="admin-header-actions">
             <a class="outline" href="/admin/departments">Departments &amp; Policy</a>
             <a class="outline" href="/admin/directory/doctors">Doctor Directory</a>
-            <a class="outline" href="/admin/audit-logs">Audit Log</a>
             <a class="outline" href="/admin/staff">All Staff</a>
             <a class="button" href="/admin/staff/new">+ Create Staff Account</a>
         </div>
@@ -42,7 +41,7 @@
         </a>
     </section>
 
-    <section class="admin-split">
+    <section class="admin-side-stack">
         <article class="panel admin-panel">
             <div class="panel-head">
                 <div>
@@ -76,41 +75,6 @@
             </div>
         </article>
 
-        <div class="admin-side-stack">
-            <article class="panel admin-panel">
-                <div class="panel-head">
-                    <div>
-                        <h2>Recent Audit Decisions</h2>
-                        <p class="muted">Latest approval, rejection, and status changes.</p>
-                    </div>
-                    <a class="outline btn-sm" href="/admin/audit-logs">Full Log →</a>
-                </div>
-
-                <div class="empty-state" th:if="${#lists.isEmpty(recentLogs)}">
-                    <p class="muted">No admin decisions recorded in this session yet.</p>
-                </div>
-
-                <ul class="audit-list" th:if="${!#lists.isEmpty(recentLogs)}">
-                    <li class="audit-item" th:each="log : ${recentLogs}">
-                        <div class="audit-top">
-                            <span class="status-pill" th:classappend="'status-' + ${#strings.toLowerCase(log.newStatus())}" th:text="${log.action()}">APPROVED</span>
-                            <span class="muted" th:text="${#temporals.format(log.occurredAt(), 'yyyy-MM-dd HH:mm')}">2026-11-28</span>
-                        </div>
-                        <strong th:text="${log.staffName()} + ' (' + ${log.staffEmail()} + ')'">Staff</strong>
-                        <small class="muted" th:if="${log.reason() != null}" th:text="${log.reason()}">Reason</small>
-                        <small class="muted" th:text="'By ' + ${log.actorName()} + ' (' + ${log.actorEmail()} + ')'">Actor</small>
-                    </li>
-                </ul>
-            </article>
-
-            <article class="panel admin-panel">
-                <h2>Signed-in Administrator</h2>
-                <p><strong th:text="${currentUser.fullName()}">Admin</strong> · <span th:text="${currentUser.email()}">admin@medibee.local</span></p>
-                <p class="muted" th:if="${serviceSummary != null and serviceSummary['scope'] != null}">
-                    Verified API Scope: <strong th:text="${serviceSummary['scope']}">ADMIN</strong>
-                </p>
-            </article>
-        </div>
     </section>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>

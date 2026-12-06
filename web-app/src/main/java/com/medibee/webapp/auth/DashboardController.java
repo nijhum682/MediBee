@@ -17,7 +17,9 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 public class DashboardController {
@@ -68,6 +70,23 @@ public class DashboardController {
         model.addAttribute("patientNames", patientNames);
         model.addAttribute("previousHistory", previousHistory);
         return "doctor/dashboard";
+    }
+
+    @PostMapping("/doctor/assistant/choose")
+    public String chooseAssistant(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @RequestParam java.util.UUID assistantId,
+            RedirectAttributes redirectAttributes) {
+        String token = user != null ? user.accessToken() : null;
+        try {
+            var chosen = workspaceClient.chooseAssistant(token, assistantId);
+            redirectAttributes.addFlashAttribute(
+                    "successMessage",
+                    "Assigned " + (chosen != null ? chosen.assistantName() : "assistant") + " to your workspace.");
+        } catch (Exception ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Could not assign selected pending assistant.");
+        }
+        return "redirect:/doctor/profile";
     }
 
     @GetMapping("/assistant/dashboard")
@@ -188,13 +207,11 @@ public class DashboardController {
                 ? identityAuthClient.fetchProtectedSummary("/api/v1/identity/admin/overview", token)
                 : Map.of();
         AdminStaffClient.StaffListView pendingStaff = adminStaffClient.listStaff(token, "PENDING", null);
-        List<AdminStaffClient.AuditLogView> recentLogs = adminStaffClient.listAuditLogs(token);
 
         model.addAttribute("dashboardHeading", "Hospital Administration");
-        model.addAttribute("dashboardSubtitle", "Review staff applications, manage account statuses, and audit decisions.");
+        model.addAttribute("dashboardSubtitle", "Review staff applications and manage account statuses.");
         model.addAttribute("serviceSummary", summary);
         model.addAttribute("pendingStaff", pendingStaff);
-        model.addAttribute("recentLogs", recentLogs.size() > 5 ? recentLogs.subList(0, 5) : recentLogs);
         return "admin/dashboard";
     }
 
