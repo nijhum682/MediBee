@@ -159,6 +159,8 @@ public class PrescriptionService {
 
         List<String> chiefComplaints = consultationOpt
                 .map(ConsultationRecord::getChiefComplaint)
+                .map(String::trim)
+                .filter(text -> !text.isBlank() && !"Not documented".equalsIgnoreCase(text))
                 .map(PrescriptionResponse::splitLines)
                 .filter(list -> !list.isEmpty())
                 .or(() -> vitalOpt.map(VitalSign::getSymptoms).map(PrescriptionResponse::splitLines))

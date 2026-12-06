@@ -1,6 +1,7 @@
 package com.medibee.webapp.directory;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.medibee.webapp.common.CacheConfig;
 import com.medibee.webapp.common.GatewayRestClientFactory;
 import java.time.DayOfWeek;
 import java.time.Instant;
@@ -10,6 +11,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -31,6 +35,7 @@ public class DoctorDirectoryClient {
         this.objectMapper = objectMapper;
     }
 
+    @Cacheable(cacheNames = CacheConfig.ACTIVE_DEPARTMENTS, key = "'all'", unless = "#result == null || #result.isEmpty()")
     public List<DepartmentView> listActiveDepartments() {
         try {
             List<DepartmentView> body = restClient.get()
@@ -43,6 +48,10 @@ public class DoctorDirectoryClient {
         }
     }
 
+    @Cacheable(
+            cacheNames = CacheConfig.PUBLIC_DOCTORS,
+            key = "T(java.util.Objects).hash(#query, #departmentId)",
+            unless = "#result == null || #result.isEmpty()")
     public List<PublicDoctorSummaryView> searchPublicDoctors(String query, UUID departmentId) {
         String uri = UriComponentsBuilder.fromPath("/api/v1/identity/doctors")
                 .queryParamIfPresent("q", query != null && !query.isBlank() ? Optional.of(query.trim()) : Optional.empty())
@@ -59,6 +68,11 @@ public class DoctorDirectoryClient {
         }
     }
 
+    @Cacheable(
+            cacheNames = CacheConfig.PUBLIC_DOCTOR_PROFILE,
+            key = "#id",
+            condition = "#id != null",
+            unless = "#result == null")
     public Optional<PublicDoctorProfileView> getPublicDoctorProfile(UUID id) {
         try {
             PublicDoctorProfileView body = restClient.get()
@@ -81,6 +95,11 @@ public class DoctorDirectoryClient {
                 .body(DoctorSelfProfileView.class);
     }
 
+    @Caching(evict = {
+            @CacheEvict(cacheNames = CacheConfig.PUBLIC_DOCTORS, allEntries = true),
+            @CacheEvict(cacheNames = CacheConfig.PUBLIC_DOCTOR_PROFILE, allEntries = true),
+            @CacheEvict(cacheNames = CacheConfig.SCHEDULABLE_DOCTORS, allEntries = true)
+    })
     public DoctorSelfProfileView updateMyProfile(String accessToken, DoctorProfileForm form) {
         try {
             return restClient.put()
@@ -95,6 +114,11 @@ public class DoctorDirectoryClient {
         }
     }
 
+    @Caching(evict = {
+            @CacheEvict(cacheNames = CacheConfig.PUBLIC_DOCTORS, allEntries = true),
+            @CacheEvict(cacheNames = CacheConfig.PUBLIC_DOCTOR_PROFILE, allEntries = true),
+            @CacheEvict(cacheNames = CacheConfig.SCHEDULABLE_DOCTORS, allEntries = true)
+    })
     public ScheduleSlotView addMySchedule(String accessToken, ScheduleSlotForm form) {
         try {
             return restClient.post()
@@ -109,6 +133,11 @@ public class DoctorDirectoryClient {
         }
     }
 
+    @Caching(evict = {
+            @CacheEvict(cacheNames = CacheConfig.PUBLIC_DOCTORS, allEntries = true),
+            @CacheEvict(cacheNames = CacheConfig.PUBLIC_DOCTOR_PROFILE, allEntries = true),
+            @CacheEvict(cacheNames = CacheConfig.SCHEDULABLE_DOCTORS, allEntries = true)
+    })
     public ScheduleSlotView toggleMySchedule(String accessToken, UUID slotId) {
         try {
             return restClient.patch()
@@ -121,6 +150,11 @@ public class DoctorDirectoryClient {
         }
     }
 
+    @Caching(evict = {
+            @CacheEvict(cacheNames = CacheConfig.PUBLIC_DOCTORS, allEntries = true),
+            @CacheEvict(cacheNames = CacheConfig.PUBLIC_DOCTOR_PROFILE, allEntries = true),
+            @CacheEvict(cacheNames = CacheConfig.SCHEDULABLE_DOCTORS, allEntries = true)
+    })
     public void deleteMySchedule(String accessToken, UUID slotId) {
         try {
             restClient.delete()
@@ -146,6 +180,7 @@ public class DoctorDirectoryClient {
         }
     }
 
+    @CacheEvict(cacheNames = CacheConfig.ACTIVE_DEPARTMENTS, allEntries = true)
     public DepartmentView createDepartment(String accessToken, DepartmentForm form) {
         try {
             Map<String, Object> payload = new LinkedHashMap<>();
@@ -164,6 +199,7 @@ public class DoctorDirectoryClient {
         }
     }
 
+    @CacheEvict(cacheNames = CacheConfig.ACTIVE_DEPARTMENTS, allEntries = true)
     public DepartmentView updateDepartment(String accessToken, UUID id, DepartmentForm form) {
         try {
             Map<String, Object> payload = new LinkedHashMap<>();
@@ -231,6 +267,11 @@ public class DoctorDirectoryClient {
                 .body(DoctorSelfProfileView.class);
     }
 
+    @Caching(evict = {
+            @CacheEvict(cacheNames = CacheConfig.PUBLIC_DOCTORS, allEntries = true),
+            @CacheEvict(cacheNames = CacheConfig.PUBLIC_DOCTOR_PROFILE, key = "#doctorId"),
+            @CacheEvict(cacheNames = CacheConfig.SCHEDULABLE_DOCTORS, allEntries = true)
+    })
     public DoctorSelfProfileView updateAdminDoctorProfile(String accessToken, UUID doctorId, DoctorProfileForm form) {
         try {
             return restClient.put()
@@ -245,6 +286,11 @@ public class DoctorDirectoryClient {
         }
     }
 
+    @Caching(evict = {
+            @CacheEvict(cacheNames = CacheConfig.PUBLIC_DOCTORS, allEntries = true),
+            @CacheEvict(cacheNames = CacheConfig.PUBLIC_DOCTOR_PROFILE, key = "#doctorId"),
+            @CacheEvict(cacheNames = CacheConfig.SCHEDULABLE_DOCTORS, allEntries = true)
+    })
     public ScheduleSlotView addAdminDoctorSchedule(String accessToken, UUID doctorId, ScheduleSlotForm form) {
         try {
             return restClient.post()
@@ -259,6 +305,11 @@ public class DoctorDirectoryClient {
         }
     }
 
+    @Caching(evict = {
+            @CacheEvict(cacheNames = CacheConfig.PUBLIC_DOCTORS, allEntries = true),
+            @CacheEvict(cacheNames = CacheConfig.PUBLIC_DOCTOR_PROFILE, key = "#doctorId"),
+            @CacheEvict(cacheNames = CacheConfig.SCHEDULABLE_DOCTORS, allEntries = true)
+    })
     public ScheduleSlotView toggleAdminDoctorSchedule(String accessToken, UUID doctorId, UUID slotId) {
         try {
             return restClient.patch()
@@ -271,6 +322,11 @@ public class DoctorDirectoryClient {
         }
     }
 
+    @Caching(evict = {
+            @CacheEvict(cacheNames = CacheConfig.PUBLIC_DOCTORS, allEntries = true),
+            @CacheEvict(cacheNames = CacheConfig.PUBLIC_DOCTOR_PROFILE, key = "#doctorId"),
+            @CacheEvict(cacheNames = CacheConfig.SCHEDULABLE_DOCTORS, allEntries = true)
+    })
     public void deleteAdminDoctorSchedule(String accessToken, UUID doctorId, UUID slotId) {
         try {
             restClient.delete()

@@ -1,14 +1,19 @@
 package com.medibee.webapp;
 
+import com.medibee.webapp.auth.AuthenticatedUser;
 import com.medibee.webapp.auth.GatewayAuthenticationProvider;
 import com.medibee.webapp.auth.LoginFailureHandler;
 import com.medibee.webapp.auth.RoleRedirectAuthenticationSuccessHandler;
 import jakarta.servlet.DispatcherType;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.csrf.InvalidCsrfTokenException;
 
 @Configuration
 public class SecurityConfig {
@@ -49,15 +54,10 @@ public class SecurityConfig {
                                 "/appointments/queue/**",
                                 "/assistant",
                                 "/assistant/api/ask",
-                                "/assistant/vitals",
-                                "/patient/dashboard",
-                                "/patient/profile",
-                                "/patient/prescriptions/**",
-                                "/doctor/consultations",
-                                "/doctor/prescriptions",
                                 "/css/**",
                                 "/images/**",
                                 "/actuator/health",
+                                "/actuator/prometheus",
                                 "/system",
                                 "/access-denied")
                         .permitAll()
@@ -82,7 +82,23 @@ public class SecurityConfig {
                         .clearAuthentication(true)
                         .deleteCookies("JSESSIONID")
                         .permitAll())
-                .exceptionHandling(e -> e.accessDeniedPage("/access-denied"))
+                .exceptionHandling(e -> e.accessDeniedHandler((request, response, ex) -> {
+                    if ("POST".equalsIgnoreCase(request.getMethod()) && "/login".equals(request.getServletPath())) {
+                        var auth = SecurityContextHolder.getContext().getAuthentication();
+                        if (auth != null && auth.isAuthenticated()
+                                && !(auth instanceof AnonymousAuthenticationToken)
+                                && auth.getPrincipal() instanceof AuthenticatedUser user) {
+                            response.sendRedirect(request.getContextPath() + user.dashboardPath());
+                            return;
+                        }
+                        if (ex instanceof InvalidCsrfTokenException && request.getParameter("_csrf") != null) {
+                            response.sendRedirect(request.getContextPath() + "/login");
+                            return;
+                        }
+                    }
+                    response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                    request.getRequestDispatcher("/access-denied").forward(request, response);
+                }))
                 .httpBasic(b -> b.disable())
                 .build();
     }
