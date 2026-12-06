@@ -30,6 +30,7 @@ public class AppointmentSecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/actuator/health",
+                                "/actuator/prometheus",
                                 "/api/v1/appointments/status",
                                 "/api/v1/appointments",
                                 "/api/v1/appointments/availability/**",
