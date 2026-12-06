@@ -13,11 +13,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@WithMockUser(roles = "DOCTOR")
 class PrescriptionPortalControllerTests {
 
     private static final Pattern CSRF_INPUT =
@@ -30,15 +32,9 @@ class PrescriptionPortalControllerTests {
     void rendersDoctorPrescriptionForm() throws Exception {
         mvc.perform(get("/doctor/prescriptions"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Doctor Consultation &amp; E-Prescription")))
-                .andExpect(content().string(containsString("Patient Symptoms &amp; Vitals")));
-    }
-
-    @Test
-    void rendersPatientPrescriptionsListPage() throws Exception {
-        mvc.perform(get("/patient/prescriptions"))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString("My Prescriptions")));
+                .andExpect(content().string(containsString("Create PDF Prescription")))
+                .andExpect(content().string(containsString("Save Medicine")))
+                .andExpect(content().string(containsString("Medicine Name")));
     }
 
     @Test

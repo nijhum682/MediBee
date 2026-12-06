@@ -14,25 +14,43 @@ import org.springframework.stereotype.Component;
 @Component
 public class PrescriptionPdfRenderer {
 
+    private static final int PAGE_WIDTH = 612;
+    private static final int SIDE_MARGIN = 50;
+    private static final int HEADING_Y = 755;
+    private static final int FIRST_LINE_Y = HEADING_Y - 20;
+    private static final int LINE_STEP = 15;
+    private static final String DIVIDER = "------------------------------------------------------------------------";
     private static final DateTimeFormatter DATE_FORMAT =
             DateTimeFormatter.ofPattern("dd MMMM, yyyy").withZone(ZoneOffset.UTC);
 
     public byte[] render(PrescriptionResponse rx) {
         List<String> lines = buildLines(rx);
         StringBuilder stream = new StringBuilder();
+        StringBuilder dividers = new StringBuilder("q\n0.7 w\n[3 2] 0 d\n");
         String doctorHeading = rx.doctorName() != null ? rx.doctorName() : "Attending Physician";
-        stream.append("BT\n/F1 15 Tf\n50 755 Td\n(").append(escapePdfText(doctorHeading)).append(") Tj\n");
-        stream.append("/F1 10 Tf\n0 -20 Td\n");
+        stream.append("BT\n/F1 15 Tf\n").append(SIDE_MARGIN).append(' ').append(HEADING_Y)
+                .append(" Td\n(").append(escapePdfText(doctorHeading)).append(") Tj\n");
+        stream.append("/F1 10 Tf\n0 ").append(FIRST_LINE_Y - HEADING_Y).append(" Td\n");
+        int y = FIRST_LINE_Y;
         for (String line : lines) {
-            stream.append("(").append(escapePdfText(line)).append(") Tj\n0 -15 Td\n");
+            if (DIVIDER.equals(line)) {
+                int dividerY = y + 3;
+                dividers.append(SIDE_MARGIN).append(' ').append(dividerY).append(" m\n")
+                        .append(PAGE_WIDTH - SIDE_MARGIN).append(' ').append(dividerY).append(" l\nS\n");
+            } else {
+                stream.append("(").append(escapePdfText(line)).append(") Tj\n");
+            }
+            stream.append("0 -").append(LINE_STEP).append(" Td\n");
+            y -= LINE_STEP;
         }
-        stream.append("ET\n");
+        stream.append("ET\n").append(dividers).append("Q\n");
         byte[] contentBytes = stream.toString().getBytes(StandardCharsets.US_ASCII);
 
         List<String> objects = List.of(
                 "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
                 "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
-                "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n",
+                "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + PAGE_WIDTH
+                        + " 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n",
                 "4 0 obj\n<< /Length " + contentBytes.length + " >>\nstream\n"
                         + new String(contentBytes, StandardCharsets.US_ASCII) + "endstream\nendobj\n",
                 "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n");
@@ -69,12 +87,11 @@ public class PrescriptionPdfRenderer {
             lines.add("BMDC Reg. No - " + rx.doctorBmdcNumber());
         }
         lines.add("Date: " + DATE_FORMAT.format(rx.issuedAt()) + "   |   Ref: " + rx.referenceCode());
-        lines.add("------------------------------------------------------------------------");
+        lines.add(DIVIDER);
         lines.add("Patient Name: " + valueOrDash(rx.patientName())
                 + "   |   Gender: " + valueOrDash(rx.patientGender())
-                + "   |   Age: " + valueOrDash(rx.patientAge())
-                + "   |   Weight: " + valueOrDash(rx.patientWeight()));
-        lines.add("------------------------------------------------------------------------");
+                + "   |   Age: " + valueOrDash(rx.patientAge()));
+        lines.add(DIVIDER);
 
         if (!rx.chiefComplaints().isEmpty()) {
             lines.add("Chief Complaints:");
@@ -101,11 +118,15 @@ public class PrescriptionPdfRenderer {
         }
 
         if (rx.followUp() != null) {
-            lines.add("------------------------------------------------------------------------");
+            lines.add(DIVIDER);
             lines.add("Follow-up: " + rx.followUp());
         }
         if (rx.generalInstructions() != null) {
-            lines.add("Advice: " + rx.generalInstructions());
+            lines.add("Advice");
+            int adviceNumber = 1;
+            for (String note : rx.generalInstructions().lines().filter(line -> !line.isBlank()).toList()) {
+                lines.add(adviceNumber++ + ". " + note.strip());
+            }
         }
         return lines;
     }

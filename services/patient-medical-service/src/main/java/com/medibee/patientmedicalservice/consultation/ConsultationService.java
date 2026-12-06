@@ -5,10 +5,13 @@ import com.medibee.patientmedicalservice.identity.ClinicalAuthorizationClient.Ap
 import com.medibee.patientmedicalservice.patient.MedicalExceptions.BadRequestException;
 import com.medibee.patientmedicalservice.patient.MedicalExceptions.ForbiddenException;
 import com.medibee.patientmedicalservice.patient.MedicalExceptions.NotFoundException;
+import com.medibee.patientmedicalservice.prescription.Prescription;
+import com.medibee.patientmedicalservice.prescription.PrescriptionRepository;
 import com.medibee.patientmedicalservice.security.AuthenticatedUser;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
@@ -19,12 +22,22 @@ public class ConsultationService {
 
     private final ConsultationRepository repository;
     private final ClinicalAuthorizationClient clinicalAuthClient;
+    private final PrescriptionRepository prescriptionRepository;
 
     public ConsultationService(
             ConsultationRepository repository,
             ClinicalAuthorizationClient clinicalAuthClient) {
+        this(repository, clinicalAuthClient, null);
+    }
+
+    @Autowired
+    public ConsultationService(
+            ConsultationRepository repository,
+            ClinicalAuthorizationClient clinicalAuthClient,
+            PrescriptionRepository prescriptionRepository) {
         this.repository = repository;
         this.clinicalAuthClient = clinicalAuthClient;
+        this.prescriptionRepository = prescriptionRepository;
     }
 
     public ConsultationResponse upsertConsultation(
@@ -87,6 +100,32 @@ public class ConsultationService {
         return repository.findByPatientIdentityId(patientIdentityId).stream()
                 .filter(c -> !actor.isDoctor() || actor.userId().equals(c.getDoctorIdentityId()))
                 .map(ConsultationResponse::from)
+                .toList();
+    }
+
+    public List<DoctorVisitHistoryResponse> getDoctorCompletedVisits(AuthenticatedUser actor) {
+        if (!actor.isDoctor()) {
+            throw new ForbiddenException("Only doctors may view their completed visit history");
+        }
+        return repository.findByDoctorIdentityId(actor.userId()).stream()
+                .filter(c -> "COMPLETED".equalsIgnoreCase(c.getVisitStatus()))
+                .map(c -> {
+                    UUID prescriptionId = prescriptionRepository == null
+                            ? null
+                            : prescriptionRepository.findByAppointmentId(c.getAppointmentId())
+                                    .map(Prescription::getId)
+                                    .orElse(null);
+                    return new DoctorVisitHistoryResponse(
+                            c.getId(),
+                            c.getAppointmentId(),
+                            c.getPatientIdentityId(),
+                            c.getDoctorIdentityId(),
+                            c.getChiefComplaint(),
+                            c.getAssessment(),
+                            c.getVisitStatus(),
+                            prescriptionId,
+                            c.getUpdatedAt());
+                })
                 .toList();
     }
 
