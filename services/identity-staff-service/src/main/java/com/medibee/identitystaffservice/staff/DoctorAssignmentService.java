@@ -114,7 +114,7 @@ public class DoctorAssignmentService {
 
         return staffAccountStore.findAllOrderByCreatedAtDesc().stream()
                 .filter(s -> s.getRole() == StaffRole.ASSISTANT)
-                .filter(s -> s.getStatus() == AccountStatus.PENDING)
+                .filter(s -> s.getStatus() == AccountStatus.PENDING || s.getStatus() == AccountStatus.ACTIVE)
                 .filter(s -> !assignedAssistantIds.contains(s.getId()))
                 .map(this::toStaffResponse)
                 .toList();
@@ -134,9 +134,9 @@ public class DoctorAssignmentService {
         if (assistant.getRole() != StaffRole.ASSISTANT) {
             throw new InvalidStatusTransitionException("Selected staff member is not an ASSISTANT.");
         }
-        if (assistant.getStatus() != AccountStatus.PENDING) {
+        if (assistant.getStatus() != AccountStatus.PENDING && assistant.getStatus() != AccountStatus.ACTIVE) {
             throw new InvalidStatusTransitionException(
-                    "Only pending assistant requests can be selected from this list.");
+                    "Only pending or active unassigned assistants can be selected from this list.");
         }
 
         DoctorAssistantAssignment existingForAssistant = assignmentStore.findActiveByAssistantId(assistantId).orElse(null);
@@ -145,29 +145,31 @@ public class DoctorAssignmentService {
         }
 
         Instant now = Instant.now();
-        assistant.setStatus(AccountStatus.ACTIVE);
-        staffAccountStore.save(assistant);
+        if (assistant.getStatus() == AccountStatus.PENDING) {
+            assistant.setStatus(AccountStatus.ACTIVE);
+            staffAccountStore.save(assistant);
 
-        authAccountStore.findById(assistant.getId())
-                .or(() -> authAccountStore.findByEmailIgnoreCase(assistant.getEmail()))
-                .ifPresent(auth -> {
-                    auth.setStatus(AuthStatus.ACTIVE);
-                    authAccountStore.save(auth);
-                });
+            authAccountStore.findById(assistant.getId())
+                    .or(() -> authAccountStore.findByEmailIgnoreCase(assistant.getEmail()))
+                    .ifPresent(auth -> {
+                        auth.setStatus(AuthStatus.ACTIVE);
+                        authAccountStore.save(auth);
+                    });
 
-        auditLogStore.save(new StaffAuditLog(
-                UUID.randomUUID(),
-                assistant.getId(),
-                assistant.getFullName(),
-                assistant.getEmail(),
-                StaffAuditAction.APPROVED,
-                AccountStatus.PENDING,
-                AccountStatus.ACTIVE,
-                "Selected and approved by " + doctor.getFullName(),
-                doctor.getId(),
-                doctor.getFullName(),
-                doctor.getEmail(),
-                now));
+            auditLogStore.save(new StaffAuditLog(
+                    UUID.randomUUID(),
+                    assistant.getId(),
+                    assistant.getFullName(),
+                    assistant.getEmail(),
+                    StaffAuditAction.APPROVED,
+                    AccountStatus.PENDING,
+                    AccountStatus.ACTIVE,
+                    "Selected and approved by " + doctor.getFullName(),
+                    doctor.getId(),
+                    doctor.getFullName(),
+                    doctor.getEmail(),
+                    now));
+        }
 
         return persistAssignment(
                 doctor,

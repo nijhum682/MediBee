@@ -44,11 +44,11 @@
                     <div>
                         <h2 id="pending-assistants">Assistant Selection</h2>
                         <p class="muted" th:if="${assignment != null}" th:text="|Current Assistant: ${assignment.assistantName()} (${assignment.assistantEmail()})|"></p>
-                        <p class="muted" th:if="${assignment == null}">No assistant currently assigned. Choose from unassigned pending requests below.</p>
+                        <p class="muted" th:if="${assignment == null}">No assistant currently assigned. Choose an unassigned assistant below.</p>
                     </div>
                 </div>
                 <p class="muted" th:if="${pendingAssistants == null or #lists.isEmpty(pendingAssistants)}" style="margin:6px 0 0;">
-                    No unassigned pending assistant requests available right now.
+                    No unassigned assistants available right now.
                 </p>
                 <div class="doctor-pending-list" th:if="${pendingAssistants != null and !#lists.isEmpty(pendingAssistants)}">
                     <div class="doctor-pending-row" th:each="pending : ${pendingAssistants}">

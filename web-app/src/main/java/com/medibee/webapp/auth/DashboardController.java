@@ -11,6 +11,8 @@ import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -61,16 +63,26 @@ public class DashboardController {
         LocalDate targetDate = parseDate(date);
         boolean isToday = targetDate.equals(LocalDate.now(hospitalZone));
         String token = user != null ? user.accessToken() : null;
-        var assignment = workspaceClient.fetchMyAssignment(token);
-        var upcoming = workspaceClient.fetchDoctorUpcomingAppointments(user, targetDate);
-        var previousHistory = workspaceClient.fetchDoctorCompletedVisits(user);
-        Map<java.util.UUID, String> patientNames = new java.util.HashMap<>();
-        java.util.stream.Stream.concat(
+        var assignmentFuture = CompletableFuture.supplyAsync(() -> workspaceClient.fetchMyAssignment(token));
+        var upcomingFuture = CompletableFuture.supplyAsync(() -> workspaceClient.fetchDoctorUpcomingAppointments(user, targetDate));
+        var previousHistoryFuture = CompletableFuture.supplyAsync(() -> workspaceClient.fetchDoctorCompletedVisits(user));
+        var assignment = assignmentFuture.join();
+        var upcoming = upcomingFuture.join();
+        var previousHistory = previousHistoryFuture.join();
+        Map<java.util.UUID, String> patientNames = new ConcurrentHashMap<>();
+        var nameFutures = java.util.stream.Stream.concat(
                 upcoming.stream().map(StaffWorkspaceGatewayClient.DoctorUpcomingAppointmentView::patientId),
                 previousHistory.stream().map(StaffWorkspaceGatewayClient.DoctorVisitHistoryView::patientIdentityId))
                 .filter(java.util.Objects::nonNull)
                 .distinct()
-                .forEach(patientId -> patientNames.put(patientId, workspaceClient.fetchPatientName(user, patientId)));
+                .map(patientId -> CompletableFuture.runAsync(() -> {
+                    String name = workspaceClient.fetchPatientName(user, patientId);
+                    if (name != null) {
+                        patientNames.put(patientId, name);
+                    }
+                }))
+                .toList();
+        CompletableFuture.allOf(nameFutures.toArray(CompletableFuture[]::new)).join();
         model.addAttribute("assignment", assignment.orElse(null));
         model.addAttribute("selectedDate", targetDate.toString());
         model.addAttribute("isToday", isToday);
@@ -105,16 +117,20 @@ public class DashboardController {
             Model model) {
         LocalDate targetDate = parseDate(date);
         String token = user != null ? user.accessToken() : null;
-        Map<String, Object> summary = user != null
+        var summaryFuture = CompletableFuture.supplyAsync(() -> user != null
                 ? identityAuthClient.fetchProtectedSummary("/api/v1/identity/staff/me/summary", token)
-                : Map.of();
-        Optional<StaffWorkspaceGatewayClient.MyAssignmentView> assignment = workspaceClient.fetchMyAssignment(token);
+                : Map.<String, Object>of());
+        var assignmentFuture = CompletableFuture.supplyAsync(() -> workspaceClient.fetchMyAssignment(token));
+        Map<String, Object> summary = summaryFuture.join();
+        Optional<StaffWorkspaceGatewayClient.MyAssignmentView> assignment = assignmentFuture.join();
 
         CheckInGatewayClient.SearchResult appointmentRequests = new CheckInGatewayClient.SearchResult(List.of(), null);
         QueueGatewayClient.BoardResult queueResult = new QueueGatewayClient.BoardResult(null, null);
         if (user != null && user.id() != null && assignment.isPresent()) {
-            appointmentRequests = checkInGatewayClient.searchAppointments(user.id(), "ASSISTANT", targetDate, null);
-            queueResult = queueGatewayClient.fetchCurrentBoard(user.id(), "ASSISTANT", targetDate);
+            var reqFuture = CompletableFuture.supplyAsync(() -> checkInGatewayClient.searchAppointments(user.id(), "ASSISTANT", targetDate, null));
+            var boardFuture = CompletableFuture.supplyAsync(() -> queueGatewayClient.fetchCurrentBoard(user.id(), "ASSISTANT", targetDate));
+            appointmentRequests = reqFuture.join();
+            queueResult = boardFuture.join();
         }
 
         model.addAttribute("dashboardHeading", "Medical Assistant Workspace");
@@ -211,10 +227,12 @@ public class DashboardController {
     @GetMapping("/admin/dashboard")
     public String adminDashboard(@AuthenticationPrincipal AuthenticatedUser user, Model model) {
         String token = user != null ? user.accessToken() : null;
-        Map<String, Object> summary = user != null
+        var summaryFuture = CompletableFuture.supplyAsync(() -> user != null
                 ? identityAuthClient.fetchProtectedSummary("/api/v1/identity/admin/overview", token)
-                : Map.of();
-        AdminStaffClient.StaffListView pendingStaff = adminStaffClient.listStaff(token, "PENDING", null);
+                : Map.<String, Object>of());
+        var staffFuture = CompletableFuture.supplyAsync(() -> adminStaffClient.listStaff(token, "PENDING", null));
+        Map<String, Object> summary = summaryFuture.join();
+        AdminStaffClient.StaffListView pendingStaff = staffFuture.join();
 
         model.addAttribute("dashboardHeading", "Hospital Administration");
         model.addAttribute("dashboardSubtitle", "Review staff applications and manage account statuses.");
