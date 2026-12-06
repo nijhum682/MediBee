@@ -19,71 +19,7 @@
 
     <div class="alert-error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
 
-    <section class="rx-sheet" th:if="${prescription != null}">
-        <div class="rx-head">
-            <div class="rx-doctor">
-                <h2 th:text="${prescription['doctorName'] ?: 'Attending Physician'}">Attending Physician</h2>
-                <p th:if="${prescription['doctorQualifications'] != null}" th:text="${prescription['doctorQualifications']}"></p>
-                <p th:if="${prescription['doctorDepartment'] != null}" th:text="${prescription['doctorDepartment']}"></p>
-                <p th:text="${prescription['hospitalName'] ?: 'MediBee Hospital, Khulna'}">MediBee Hospital, Khulna</p>
-                <p th:if="${prescription['doctorBmdcNumber'] != null}" th:text="'BMDC Reg. No - ' + ${prescription['doctorBmdcNumber']}"></p>
-            </div>
-            <div class="rx-meta">
-                <p><strong>Date:</strong> <span th:text="${#strings.substring(prescription['issuedAt'], 0, 10)}"></span></p>
-                <p><strong>Ref:</strong> <span th:text="${prescription['referenceCode']}"></span></p>
-            </div>
-        </div>
-
-        <div class="rx-patient-bar">
-            <span><strong>Patient Name:</strong> <span th:text="${prescription['patientName'] ?: '—'}"></span></span>
-            <span><strong>Gender:</strong> <span th:text="${prescription['patientGender'] ?: '—'}"></span></span>
-            <span><strong>Age:</strong> <span th:text="${prescription['patientAge'] ?: '—'}"></span></span>
-            <span th:if="${prescription['patientWeight'] != null}"><strong>Weight:</strong> <span th:text="${prescription['patientWeight']}"></span></span>
-        </div>
-
-        <div class="rx-body">
-            <aside class="rx-left">
-                <div class="rx-side-block" th:if="${!#lists.isEmpty(prescription['chiefComplaints'])}">
-                    <h3>Chief Complaints:</h3>
-                    <ul>
-                        <li th:each="c : ${prescription['chiefComplaints']}" th:text="${c}"></li>
-                    </ul>
-                </div>
-
-                <div class="rx-side-block" th:if="${!#lists.isEmpty(prescription['investigations'])}">
-                    <h3>Investigation:</h3>
-                    <ul>
-                        <li th:each="inv : ${prescription['investigations']}" th:text="${inv}"></li>
-                    </ul>
-                </div>
-
-                <div class="rx-side-block" th:if="${prescription['diagnosisSummary'] != null}">
-                    <h3>Assessment:</h3>
-                    <p th:text="${prescription['diagnosisSummary']}"></p>
-                </div>
-            </aside>
-
-            <div class="rx-right">
-                <div class="rx-symbol" aria-hidden="true">&#8478;</div>
-                <ol class="rx-list">
-                    <li class="rx-item" th:each="item, iter : ${prescription['items']}">
-                        <div class="rx-med-title" th:text="${iter.count} + '. ' + ${item['medicineName']} + ' ' + ${item['dosage']}"></div>
-                        <div class="rx-med-meta">
-                            <span th:text="${item['frequency']}"></span>
-                            <span th:if="${item['instructions'] != null}" th:text="${item['instructions']}"></span>
-                            <span th:text="${item['duration']}"></span>
-                        </div>
-                    </li>
-                </ol>
-
-                <p class="rx-followup" th:if="${prescription['followUp'] != null}">
-                    <strong>Follow-up within:</strong> <span th:text="${prescription['followUp']}"></span>
-                </p>
-                <p class="muted" th:if="${prescription['generalInstructions'] != null}"
-                   th:text="'Advice: ' + ${prescription['generalInstructions']}"></p>
-            </div>
-        </div>
-    </section>
+    <div th:replace="~{fragments/prescription-sheet :: sheet(${prescription})}"></div>
 </main>
 
 <footer th:replace="~{fragments/layout :: footer}"></footer>
