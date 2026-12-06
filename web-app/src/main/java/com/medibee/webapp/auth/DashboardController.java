@@ -52,10 +52,15 @@ public class DashboardController {
     }
 
     @GetMapping("/doctor/dashboard")
-    public String doctorDashboard(@AuthenticationPrincipal AuthenticatedUser user, Model model) {
+    public String doctorDashboard(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @RequestParam(required = false) String date,
+            Model model) {
+        LocalDate targetDate = parseDate(date);
+        boolean isToday = targetDate.equals(LocalDate.now(hospitalZone));
         String token = user != null ? user.accessToken() : null;
         var assignment = workspaceClient.fetchMyAssignment(token);
-        var upcoming = workspaceClient.fetchDoctorUpcomingAppointments(user, LocalDate.now(hospitalZone));
+        var upcoming = workspaceClient.fetchDoctorUpcomingAppointments(user, targetDate);
         var previousHistory = workspaceClient.fetchDoctorCompletedVisits(user);
         Map<java.util.UUID, String> patientNames = new java.util.HashMap<>();
         java.util.stream.Stream.concat(
@@ -65,6 +70,8 @@ public class DashboardController {
                 .distinct()
                 .forEach(patientId -> patientNames.put(patientId, workspaceClient.fetchPatientName(user, patientId)));
         model.addAttribute("assignment", assignment.orElse(null));
+        model.addAttribute("selectedDate", targetDate.toString());
+        model.addAttribute("isToday", isToday);
         model.addAttribute("upcomingAppointments", upcoming);
         model.addAttribute("patientNames", patientNames);
         model.addAttribute("previousHistory", previousHistory);
