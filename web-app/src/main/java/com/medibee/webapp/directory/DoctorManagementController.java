@@ -1,6 +1,7 @@
 package com.medibee.webapp.directory;
 
 import com.medibee.webapp.auth.AuthenticatedUser;
+import com.medibee.webapp.auth.StaffWorkspaceGatewayClient;
 import com.medibee.webapp.directory.DoctorDirectoryClient.DirectoryClientException;
 import com.medibee.webapp.directory.DoctorDirectoryClient.DoctorSelfProfileView;
 import jakarta.validation.Valid;
@@ -22,9 +23,13 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class DoctorManagementController {
 
     private final DoctorDirectoryClient directoryClient;
+    private final StaffWorkspaceGatewayClient workspaceClient;
 
-    public DoctorManagementController(DoctorDirectoryClient directoryClient) {
+    public DoctorManagementController(
+            DoctorDirectoryClient directoryClient,
+            StaffWorkspaceGatewayClient workspaceClient) {
         this.directoryClient = directoryClient;
+        this.workspaceClient = workspaceClient;
     }
 
     @GetMapping("/profile")
@@ -34,6 +39,8 @@ public class DoctorManagementController {
         model.addAttribute("profile", profile);
         model.addAttribute("profileForm", form);
         model.addAttribute("departments", directoryClient.listActiveDepartments());
+        model.addAttribute("assignment", workspaceClient.fetchMyAssignment(user.accessToken()).orElse(null));
+        model.addAttribute("pendingAssistants", workspaceClient.fetchPendingUnassignedAssistants(user.accessToken()));
         return "doctor/profile";
     }
 

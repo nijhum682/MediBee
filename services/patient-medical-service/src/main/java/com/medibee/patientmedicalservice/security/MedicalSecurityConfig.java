@@ -32,7 +32,6 @@ public class MedicalSecurityConfig {
                                 "/actuator/health",
                                 "/actuator/prometheus",
                                 "/api/v1/medical/status",
-                                "/api/v1/medical/assistant/**",
                                 "/api/v1/medical/patients/**",
                                 "/api/v1/medical/doctors/**",
                                 "/api/v1/medical/appointments/**",

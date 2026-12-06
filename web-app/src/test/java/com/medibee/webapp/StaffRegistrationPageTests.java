@@ -31,6 +31,17 @@ class StaffRegistrationPageTests {
     }
 
     @Test
+    void adminSignupIsLinkedAndRendersForVisitors() throws Exception {
+        mvc.perform(get("/register"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"/register/admin\"")));
+        mvc.perform(get("/register/admin"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("action=\"/register/admin\"")))
+                .andExpect(content().string(containsString("Admin signup code")));
+    }
+
+    @Test
     void separateDoctorAndAssistantSignupPagesRender() throws Exception {
         mvc.perform(get("/register/doctor"))
                 .andExpect(status().isOk())

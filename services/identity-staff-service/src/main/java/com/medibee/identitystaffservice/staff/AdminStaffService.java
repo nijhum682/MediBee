@@ -203,11 +203,6 @@ public class AdminStaffService {
         return getStaffDetail(account.getId());
     }
 
-    public List<StaffAuditLogResponse> listAuditLogs() {
-        return auditLogStore.findAllOrderByOccurredAtDesc().stream()
-                .map(StaffAuditLogResponse::from)
-                .toList();
-    }
 
     private AdminStaffDetailResponse applyStatusChange(
             StaffAccount account,
