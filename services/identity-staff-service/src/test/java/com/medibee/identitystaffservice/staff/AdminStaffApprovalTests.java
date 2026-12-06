@@ -227,13 +227,9 @@ class AdminStaffApprovalTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.account.fullName").value("Dr. Admin Created"));
 
-        // Appears in global audit log
-        MvcResult logsResult = mvc.perform(get("/api/v1/identity/admin/audit-logs")
+        mvc.perform(get("/api/v1/identity/admin/audit-logs")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
-                .andExpect(status().isOk())
-                .andReturn();
-        JsonNode logs = objectMapper.readTree(logsResult.getResponse().getContentAsString());
-        assertThat(logs.toString()).contains("admin.created.doc@medibee.org");
+                .andExpect(status().isNotFound());
     }
 
     private record LoginPayload(String email, String password) {

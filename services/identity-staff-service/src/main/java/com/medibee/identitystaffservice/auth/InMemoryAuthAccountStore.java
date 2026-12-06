@@ -25,6 +25,7 @@ public class InMemoryAuthAccountStore implements AuthAccountStore {
         seed("Farhana Kabir", "admin@medibee.local", "+8801711000004", demoHash, AuthRole.ADMIN, AuthStatus.ACTIVE);
         seed("Dr. Pending Review", "pending@medibee.local", "+8801711000005", demoHash, AuthRole.DOCTOR, AuthStatus.PENDING);
         seed("Suspended Assistant", "suspended@medibee.local", "+8801711000006", demoHash, AuthRole.ASSISTANT, AuthStatus.SUSPENDED);
+        seed("Nadia Akter", "pending.assistant@medibee.local", "+8801711000007", demoHash, AuthRole.ASSISTANT, AuthStatus.PENDING);
     }
 
     private void seed(

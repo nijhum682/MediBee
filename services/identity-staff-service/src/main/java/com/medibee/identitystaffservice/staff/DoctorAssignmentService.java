@@ -1,6 +1,9 @@
 package com.medibee.identitystaffservice.staff;
 
+import com.medibee.identitystaffservice.auth.AuthAccount;
+import com.medibee.identitystaffservice.auth.AuthAccountStore;
 import com.medibee.identitystaffservice.auth.AuthRole;
+import com.medibee.identitystaffservice.auth.AuthStatus;
 import com.medibee.identitystaffservice.security.JwtClaims;
 import java.time.Instant;
 import java.util.List;
@@ -17,16 +20,19 @@ import org.springframework.transaction.annotation.Transactional;
 public class DoctorAssignmentService {
 
     private final StaffAccountStore staffAccountStore;
+    private final AuthAccountStore authAccountStore;
     private final StaffDocumentStore documentStore;
     private final DoctorAssignmentStore assignmentStore;
     private final StaffAuditLogStore auditLogStore;
 
     public DoctorAssignmentService(
             StaffAccountStore staffAccountStore,
+            AuthAccountStore authAccountStore,
             StaffDocumentStore documentStore,
             DoctorAssignmentStore assignmentStore,
             StaffAuditLogStore auditLogStore) {
         this.staffAccountStore = staffAccountStore;
+        this.authAccountStore = authAccountStore;
         this.documentStore = documentStore;
         this.assignmentStore = assignmentStore;
         this.auditLogStore = auditLogStore;
@@ -101,6 +107,76 @@ public class DoctorAssignmentService {
                 .toList();
     }
 
+    public List<StaffAccountResponse> listPendingUnassignedAssistants() {
+        Set<UUID> assignedAssistantIds = assignmentStore.findAllActive().stream()
+                .map(DoctorAssistantAssignment::getAssistantId)
+                .collect(Collectors.toSet());
+
+        return staffAccountStore.findAllOrderByCreatedAtDesc().stream()
+                .filter(s -> s.getRole() == StaffRole.ASSISTANT)
+                .filter(s -> s.getStatus() == AccountStatus.PENDING)
+                .filter(s -> !assignedAssistantIds.contains(s.getId()))
+                .map(this::toStaffResponse)
+                .toList();
+    }
+
+    @Transactional
+    public DoctorAssignmentResponse chooseAssistantForDoctor(UUID assistantId, JwtClaims doctorClaims) {
+        if (doctorClaims == null) {
+            throw new InvalidStatusTransitionException("Authenticated doctor is required.");
+        }
+        StaffAccount doctor = findStaffOrThrow(doctorClaims.userId(), "Doctor account not found.");
+        if (doctor.getRole() != StaffRole.DOCTOR || doctor.getStatus() != AccountStatus.ACTIVE) {
+            throw new InvalidStatusTransitionException("Only an active doctor can choose an assistant.");
+        }
+
+        StaffAccount assistant = findStaffOrThrow(assistantId, "Assistant account not found.");
+        if (assistant.getRole() != StaffRole.ASSISTANT) {
+            throw new InvalidStatusTransitionException("Selected staff member is not an ASSISTANT.");
+        }
+        if (assistant.getStatus() != AccountStatus.PENDING) {
+            throw new InvalidStatusTransitionException(
+                    "Only pending assistant requests can be selected from this list.");
+        }
+
+        DoctorAssistantAssignment existingForAssistant = assignmentStore.findActiveByAssistantId(assistantId).orElse(null);
+        if (existingForAssistant != null && !existingForAssistant.getDoctorId().equals(doctor.getId())) {
+            throw new AssignmentConflictException("Assistant is already actively assigned to another doctor.");
+        }
+
+        Instant now = Instant.now();
+        assistant.setStatus(AccountStatus.ACTIVE);
+        staffAccountStore.save(assistant);
+
+        authAccountStore.findById(assistant.getId())
+                .or(() -> authAccountStore.findByEmailIgnoreCase(assistant.getEmail()))
+                .ifPresent(auth -> {
+                    auth.setStatus(AuthStatus.ACTIVE);
+                    authAccountStore.save(auth);
+                });
+
+        auditLogStore.save(new StaffAuditLog(
+                UUID.randomUUID(),
+                assistant.getId(),
+                assistant.getFullName(),
+                assistant.getEmail(),
+                StaffAuditAction.APPROVED,
+                AccountStatus.PENDING,
+                AccountStatus.ACTIVE,
+                "Selected and approved by " + doctor.getFullName(),
+                doctor.getId(),
+                doctor.getFullName(),
+                doctor.getEmail(),
+                now));
+
+        return persistAssignment(
+                doctor,
+                assistant,
+                doctorClaims,
+                "Chosen by " + doctor.getFullName() + " from pending requests",
+                now);
+    }
+
     @Transactional
     public DoctorAssignmentResponse assignOrReassignAssistant(
             UUID doctorId,
@@ -125,6 +201,18 @@ public class DoctorAssignmentService {
                     "Assistant must be APPROVED and ACTIVE before being assigned to a doctor.");
         }
 
+        return persistAssignment(doctor, assistant, admin, note, Instant.now());
+    }
+
+    private DoctorAssignmentResponse persistAssignment(
+            StaffAccount doctor,
+            StaffAccount assistant,
+            JwtClaims actor,
+            String note,
+            Instant now) {
+        UUID doctorId = doctor.getId();
+        UUID assistantId = assistant.getId();
+
         DoctorAssistantAssignment existingForDoctor = assignmentStore.findActiveByDoctorId(doctorId).orElse(null);
         if (existingForDoctor != null && existingForDoctor.getAssistantId().equals(assistantId)) {
             return DoctorAssignmentResponse.from(existingForDoctor, doctor, assistant);
@@ -136,7 +224,6 @@ public class DoctorAssignmentService {
                     "Assistant is already actively assigned to another doctor.");
         }
 
-        Instant now = Instant.now();
         boolean isReassignment = existingForDoctor != null;
         if (isReassignment) {
             existingForDoctor.deactivate(now);
@@ -147,7 +234,7 @@ public class DoctorAssignmentService {
         DoctorAssistantAssignment created = DoctorAssistantAssignment.createActive(
                 doctorId,
                 assistantId,
-                admin.userId(),
+                actor.userId(),
                 cleanNote != null ? cleanNote : (isReassignment
                         ? "Reassigned to assistant " + assistant.getFullName()
                         : "Assigned to assistant " + assistant.getFullName()),
@@ -164,9 +251,9 @@ public class DoctorAssignmentService {
                     doctor.getStatus(),
                     doctor.getStatus(),
                     saved.getNote(),
-                    admin.userId(),
-                    admin.fullName(),
-                    admin.email(),
+                    actor.userId(),
+                    actor.fullName(),
+                    actor.email(),
                     now));
             return DoctorAssignmentResponse.from(saved, doctor, assistant);
         } catch (DataIntegrityViolationException ex) {

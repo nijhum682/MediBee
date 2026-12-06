@@ -7,7 +7,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -132,21 +131,6 @@ public class AdminStaffClient {
         }
     }
 
-    public List<AuditLogView> listAuditLogs(String accessToken) {
-        if (accessToken == null || accessToken.isBlank()) {
-            return List.of();
-        }
-        try {
-            List<AuditLogView> logs = restClient.get()
-                    .uri("/api/v1/identity/admin/audit-logs")
-                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
-                    .retrieve()
-                    .body(new ParameterizedTypeReference<>() {});
-            return logs != null ? logs : List.of();
-        } catch (Exception ex) {
-            return List.of();
-        }
-    }
 
     public DoctorManagementOverviewView getAssignmentOverview(String accessToken) {
         if (accessToken == null || accessToken.isBlank()) {
