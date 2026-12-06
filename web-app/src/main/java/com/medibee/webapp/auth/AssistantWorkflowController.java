@@ -1,5 +1,6 @@
 package com.medibee.webapp.auth;
 
+import com.medibee.webapp.common.CacheConfig;
 import com.medibee.webapp.common.GatewayRestClientFactory;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -7,6 +8,8 @@ import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestClient;
@@ -35,6 +38,11 @@ public class AssistantWorkflowController {
         }
     }
 
+    @Caching(evict = {
+            @CacheEvict(cacheNames = CacheConfig.PUBLIC_DOCTORS, allEntries = true),
+            @CacheEvict(cacheNames = CacheConfig.PUBLIC_DOCTOR_PROFILE, allEntries = true),
+            @CacheEvict(cacheNames = CacheConfig.SCHEDULABLE_DOCTORS, allEntries = true)
+    })
     @PostMapping("/schedules")
     public String addSchedule(@RequestParam DayOfWeek day, @RequestParam LocalTime start,
             @RequestParam LocalTime end, @RequestParam LocalDate date, RedirectAttributes redirect) {
@@ -48,12 +56,32 @@ public class AssistantWorkflowController {
         return dashboard(date, redirect);
     }
 
+    @Caching(evict = {
+            @CacheEvict(cacheNames = CacheConfig.PUBLIC_DOCTORS, allEntries = true),
+            @CacheEvict(cacheNames = CacheConfig.PUBLIC_DOCTOR_PROFILE, allEntries = true),
+            @CacheEvict(cacheNames = CacheConfig.SCHEDULABLE_DOCTORS, allEntries = true)
+    })
     @PostMapping("/schedules/{id}/toggle")
     public String toggleSchedule(@PathVariable UUID id, @RequestParam LocalDate date, RedirectAttributes redirect) {
         try {
             gateway.patch().uri(SCHEDULES + "/{id}/toggle", id).retrieve().toBodilessEntity();
         } catch (RestClientException ex) {
             redirect.addFlashAttribute("errorMessage", "Could not change this schedule window.");
+        }
+        return dashboard(date, redirect);
+    }
+
+    @Caching(evict = {
+            @CacheEvict(cacheNames = CacheConfig.PUBLIC_DOCTORS, allEntries = true),
+            @CacheEvict(cacheNames = CacheConfig.PUBLIC_DOCTOR_PROFILE, allEntries = true),
+            @CacheEvict(cacheNames = CacheConfig.SCHEDULABLE_DOCTORS, allEntries = true)
+    })
+    @PostMapping("/schedules/{id}/delete")
+    public String deleteSchedule(@PathVariable UUID id, @RequestParam LocalDate date, RedirectAttributes redirect) {
+        try {
+            gateway.delete().uri(SCHEDULES + "/{id}", id).retrieve().toBodilessEntity();
+        } catch (RestClientException ex) {
+            redirect.addFlashAttribute("errorMessage", "Could not delete this schedule window.");
         }
         return dashboard(date, redirect);
     }
