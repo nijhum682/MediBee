@@ -127,9 +127,9 @@ class PrescriptionServiceTest {
         byte[] pdf = service.renderPrescriptionPdf(new AuthenticatedUser(ownerPatientId, "PATIENT"), prescriptionId);
         String pdfText = new String(pdf, StandardCharsets.US_ASCII);
         assertTrue(pdfText.startsWith("%PDF-1.4"));
-        assertTrue(pdfText.contains("[3 2] 0 d"));
-        assertTrue(pdfText.contains("50 "));
-        assertTrue(pdfText.contains("562 "));
+        assertTrue(pdfText.contains("/MediaBox [0 0 595 842]"));
+        assertTrue(pdfText.contains("Assessment:"));
+        assertTrue(pdfText.contains("Paracetamol 500mg"));
     }
 
     @Test
