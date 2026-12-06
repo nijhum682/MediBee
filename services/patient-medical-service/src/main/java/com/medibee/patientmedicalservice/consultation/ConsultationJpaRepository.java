@@ -10,4 +10,6 @@ public interface ConsultationJpaRepository extends JpaRepository<ConsultationEnt
     Optional<ConsultationEntity> findByAppointmentId(UUID appointmentId);
 
     List<ConsultationEntity> findByPatientIdentityIdOrderByCreatedAtDesc(UUID patientIdentityId);
+
+    List<ConsultationEntity> findByDoctorIdentityIdOrderByUpdatedAtDesc(UUID doctorIdentityId);
 }

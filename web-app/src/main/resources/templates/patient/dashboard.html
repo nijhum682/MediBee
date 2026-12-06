@@ -7,24 +7,15 @@
 <main>
     <div class="page-heading patient-header">
         <div>
-            <span class="eyebrow">Patient Portal</span>
+            <span class="eyebrow">PATIENT PORTAL</span>
             <h1 th:text="${profile != null} ? 'Welcome, ' + ${profile['fullName']} : 'Patient Dashboard'">Patient Dashboard</h1>
-            <p>Your health summary, upcoming serial queue, previous visits, and prescriptions.</p>
+            <p>Your Patient Portal health summary, upcoming visits, and prescriptions in one place.</p>
         </div>
-        <div class="patient-actions">
-            <a class="outline" href="/patient/profile" th:if="${!profileComplete}">Complete Profile</a>
-            <a class="outline" href="/patient/prescriptions">Prescriptions</a>
-            <a class="button" href="/doctors">Find a Doctor</a>
-        </div>
+        <a class="button" th:href="@{/appointments/book}">Book Appointment</a>
     </div>
 
     <div class="alert-success" th:if="${saved}">
         Profile updated successfully.
-    </div>
-
-    <div class="notice" th:if="${!serviceUnavailable && !profileComplete}">
-        Some medical details (date of birth, blood group, phone, or emergency contact) are missing.
-        <a href="/patient/profile"><strong>Complete your profile</strong></a> so doctors have full context.
     </div>
 
     <div class="alert-error" th:if="${serviceUnavailable}">
@@ -50,51 +41,126 @@
         </div>
     </section>
 
-    <section class="patient-grid">
-        <article class="panel">
-            <h2>Upcoming Appointments</h2>
-            <div class="clean-empty" th:if="${#lists.isEmpty(upcomingVisits)}">
-                <p class="muted">You have no upcoming appointments. Browse approved hospital doctors to book your next visit.</p>
-                <a class="outline" href="/doctors">Browse Doctors</a>
-            </div>
-            <div class="history-block" th:each="visit : ${upcomingVisits}">
-                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
-                    <div>
-                        <strong th:text="${visit.doctorName}">Doctor</strong>
-                        <small class="muted" style="display:block;"
-                               th:text="${visit.department} + ' · ' + ${visit.date} + ' (' + ${visit.timeSlot} + ')'"></small>
-                    </div>
-                    <span class="badge" th:text="${visit.serialSummary}">আপনার সিরিয়াল ৮ · এখন চলছে ৫</span>
+    <div class="patient-dashboard-grid">
+        <section class="panel patient-appointments" aria-labelledby="upcoming-heading">
+            <h2 id="upcoming-heading">Upcoming Appointments</h2>
+            <div class="patient-record-scroll" tabindex="0" role="region" aria-labelledby="upcoming-heading">
+                <p class="alert-error" th:if="${appointmentError}" th:text="${appointmentError}"></p>
+                <p class="muted" th:if="${appointmentError == null and #lists.isEmpty(upcoming)}">
+                    You have no upcoming appointments.
+                </p>
+                <p class="muted" th:each="booking : ${declinedBookings}"
+                   th:text="|${booking.doctorName()} · ${booking.date()} · Request declined|"></p>
+                <div class="patient-card-list">
+                    <article class="patient-visit-card" th:each="booking : ${upcoming}">
+                        <div class="patient-card-heading">
+                            <div>
+                                <h3 th:text="${booking.doctorName()}">Doctor</h3>
+                                <p class="muted" th:text="${booking.startTime() == null ? booking.date().toString() : booking.date() + ' · ' + booking.startTime()}">Appointment time</p>
+                            </div>
+                            <span class="badge" data-booking-status
+                                  th:text="${booking.status() == 'BOOKED' ? 'Awaiting approval' : (booking.status() == 'ACCEPTED' ? 'Approved' : #strings.replace(booking.status(), '_', ' '))}">Status</span>
+                        </div>
+                        <div th:attr="data-queue-url=@{/appointments/{id}/track/status(id=${booking.appointmentId()})}"
+                             aria-live="polite" aria-atomic="true">
+                            <dl class="patient-queue-numbers">
+                                <div>
+                                    <dt>Your serial</dt>
+                                    <dd data-own-serial>—</dd>
+                                </div>
+                                <div>
+                                    <dt>Now serving</dt>
+                                    <dd data-serving-serial>—</dd>
+                                </div>
+                            </dl>
+                            <p class="muted patient-queue-status" data-queue-status>Loading queue status…</p>
+                        </div>
+                    </article>
                 </div>
-                <div style="margin-top:8px;">
-                    <a class="outline" th:href="@{'/appointments/' + ${visit.appointmentId} + '/track'}">Live Queue</a>
-                </div>
             </div>
-        </article>
+        </section>
 
-        <article class="panel">
-            <div class="panel-head">
-                <h2>Previous Visits</h2>
-                <a href="/patient/prescriptions">All Prescriptions</a>
-            </div>
-            <p class="muted" th:if="${#lists.isEmpty(previousVisits)}">No completed visits yet. Completed consultations and prescriptions will appear here.</p>
-            <div class="history-block" th:each="visit : ${previousVisits}">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-                    <div>
-                        <strong th:text="${visit.doctorName}">Doctor</strong>
-                        <small class="muted" style="display:block;"
-                               th:text="${visit.date} + ' · ' + ${visit.department} + ' (' + ${visit.timeSlot} + ')'"></small>
+        <div class="patient-records">
+            <section class="panel" aria-labelledby="previous-heading">
+                <h2 id="previous-heading">Previous Visits</h2>
+                <div class="patient-record-scroll" tabindex="0" role="region" aria-labelledby="previous-heading">
+                    <p class="muted" th:if="${#lists.isEmpty(visits.?[#this['visitStatus'] == 'COMPLETED'])}">
+                        No completed visits yet.
+                    </p>
+                    <div class="patient-card-list">
+                        <article class="patient-visit-card" th:each="visit : ${visits}"
+                                 th:if="${visit['visitStatus'] == 'COMPLETED'}"
+                                 th:with="booking=${appointmentsById[visit['appointmentId']]}">
+                            <h3 th:text="${visit['chiefComplaint']}">Visit</h3>
+                            <p class="muted" th:if="${booking != null}" th:text="|${booking.doctorName()} · ${booking.date()}|"></p>
+                            <p th:if="${visit['clinicalNotes']}" th:text="${visit['clinicalNotes']}"></p>
+                            <p th:if="${visit['followUpInstructions']}" th:text="|Follow-up: ${visit['followUpInstructions']}|"></p>
+                            <th:block th:each="rx : ${prescriptions}">
+                                <a th:if="${rx['appointmentId'] == visit['appointmentId']}"
+                                   th:href="@{/patient/prescriptions/{id}(id=${rx['id']})}">View prescription</a>
+                            </th:block>
+                        </article>
                     </div>
-                    <div class="patient-actions" th:if="${visit.prescriptionId != null}">
-                        <a class="outline" th:href="@{'/patient/prescriptions/' + ${visit.prescriptionId}}">View</a>
-                        <a class="button" th:href="@{'/patient/prescriptions/' + ${visit.prescriptionId} + '/pdf'}">Download PDF</a>
-                    </div>
-                    <span class="muted" th:if="${visit.prescriptionId == null}">No prescription</span>
                 </div>
-            </div>
-        </article>
-    </section>
+            </section>
+
+            <section class="panel" id="prescriptions" aria-labelledby="prescriptions-heading">
+                <h2 id="prescriptions-heading">Prescriptions</h2>
+                <div class="patient-record-scroll" tabindex="0" role="region" aria-labelledby="prescriptions-heading">
+                    <p class="muted" th:if="${#lists.isEmpty(prescriptions)}">No prescriptions yet.</p>
+                    <div class="patient-card-list">
+                        <article class="patient-visit-card" th:each="rx : ${prescriptions}"
+                                 th:with="booking=${appointmentsById[rx['appointmentId']]}">
+                            <h3 th:text="${rx['diagnosisSummary'] ?: 'Prescription'}">Prescription</h3>
+                            <p class="muted" th:if="${booking != null}" th:text="|${booking.doctorName()} · ${booking.date()}|"></p>
+                            <div class="patient-card-actions">
+                                <a class="outline" th:href="@{/patient/prescriptions/{id}(id=${rx['id']})}">View</a>
+                                <a th:href="@{/patient/prescriptions/{id}/pdf(id=${rx['id']})}">Download PDF</a>
+                            </div>
+                        </article>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
 </main>
+<script>
+    for (const indicator of document.querySelectorAll('[data-queue-url]')) {
+        const own = indicator.querySelector('[data-own-serial]');
+        const serving = indicator.querySelector('[data-serving-serial]');
+        const status = indicator.querySelector('[data-queue-status]');
+        const badge = indicator.closest('article').querySelector('[data-booking-status]');
+        const labels = {BOOKED: 'Awaiting approval', ACCEPTED: 'Approved', REJECTED: 'Request declined',
+            CHECKED_IN: 'Checked in', IN_QUEUE: 'In queue', COMPLETED: 'Completed', CANCELLED: 'Cancelled', NO_SHOW: 'No show'};
+
+        async function refresh() {
+            try {
+                const response = await fetch(indicator.dataset.queueUrl, {cache: 'no-store'});
+                if (!response.ok) throw new Error('Queue unavailable');
+
+                const queue = await response.json();
+                badge.textContent = labels[queue.appointmentStatus] ?? badge.textContent;
+                if (['REJECTED', 'CANCELLED', 'NO_SHOW'].includes(queue.appointmentStatus)) {
+                    indicator.hidden = true;
+                    return;
+                }
+                own.textContent = queue.ownSerial ?? '—';
+                serving.textContent = queue.nowServingSerial ?? '—';
+                const messages = [];
+                if (queue.ownSerial == null) messages.push('Serial pending');
+                if (queue.nowServingSerial == null) messages.push('No serial is being served yet');
+                status.textContent = messages.join(' · ');
+            } catch {
+                own.textContent = '—';
+                serving.textContent = '—';
+                status.textContent = 'Queue status is temporarily unavailable.';
+            }
+            status.hidden = !status.textContent;
+            setTimeout(refresh, 15000);
+        }
+        refresh();
+    }
+</script>
 
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>

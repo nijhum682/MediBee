@@ -13,11 +13,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@WithMockUser(roles = "PATIENT")
 class PatientPortalControllerTests {
 
     private static final Pattern CSRF_INPUT =
@@ -31,7 +33,7 @@ class PatientPortalControllerTests {
         mvc.perform(get("/patient/dashboard"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Patient Dashboard")))
-                .andExpect(content().string(containsString("Complete Profile")))
+                .andExpect(content().string(containsString("Book Appointment")))
                 .andExpect(content().string(containsString("Previous Visits")));
     }
 

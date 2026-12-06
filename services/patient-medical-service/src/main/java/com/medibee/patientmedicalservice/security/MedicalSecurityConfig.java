@@ -33,6 +33,7 @@ public class MedicalSecurityConfig {
                                 "/api/v1/medical/status",
                                 "/api/v1/medical/assistant/**",
                                 "/api/v1/medical/patients/**",
+                                "/api/v1/medical/doctors/**",
                                 "/api/v1/medical/appointments/**",
                                 "/api/v1/medical/consultations/**",
                                 "/api/v1/medical/prescriptions/**",

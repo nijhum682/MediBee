@@ -2,6 +2,7 @@ package com.medibee.webapp.auth;
 
 import com.medibee.webapp.admin.AdminStaffClient;
 import com.medibee.webapp.appointments.CheckInGatewayClient;
+import com.medibee.webapp.appointments.AvailabilityGatewayClient;
 import com.medibee.webapp.appointments.QueueGatewayClient;
 import jakarta.servlet.http.HttpServletResponse;
 import java.time.LocalDate;
@@ -16,6 +17,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
@@ -28,6 +30,7 @@ public class DashboardController {
     private final QueueGatewayClient queueGatewayClient;
     private final ZoneId hospitalZone;
     private final AssistantWorkflowController assistantWorkflow;
+    private final AvailabilityGatewayClient availabilityClient;
 
     public DashboardController(
             IdentityAuthClient identityAuthClient,
@@ -36,6 +39,7 @@ public class DashboardController {
             CheckInGatewayClient checkInGatewayClient,
             QueueGatewayClient queueGatewayClient,
             AssistantWorkflowController assistantWorkflow,
+            AvailabilityGatewayClient availabilityClient,
             @Value("${medibee.appointments.zone-id:Asia/Dhaka}") String zoneId) {
         this.identityAuthClient = identityAuthClient;
         this.adminStaffClient = adminStaffClient;
@@ -43,6 +47,7 @@ public class DashboardController {
         this.checkInGatewayClient = checkInGatewayClient;
         this.queueGatewayClient = queueGatewayClient;
         this.assistantWorkflow = assistantWorkflow;
+        this.availabilityClient = availabilityClient;
         this.hospitalZone = ZoneId.of(zoneId);
     }
 
@@ -96,9 +101,35 @@ public class DashboardController {
         var symptomPatients = appointmentRequests.appointments().stream()
                 .filter(appointment -> List.of("ACCEPTED", "CHECKED_IN", "IN_QUEUE", "COMPLETED").contains(appointment.status()))
                 .toList();
-        var selectedVisit = symptomPatients.stream()
-                .filter(appointment -> appointment.appointmentId().equals(symptomAppointment))
-                .findFirst().orElse(null);
+        var selectedVisit = symptomAppointment == null
+                ? symptomPatients.stream().findFirst().orElse(null)
+                : symptomPatients.stream()
+                        .filter(appointment -> appointment.appointmentId().equals(symptomAppointment))
+                        .findFirst().orElse(null);
+        Map<java.util.UUID, String> assistantPatientNames = new java.util.HashMap<>();
+        for (var visit : appointmentRequests.appointments()) {
+            if (!List.of("BOOKED", "ACCEPTED", "CHECKED_IN", "IN_QUEUE", "COMPLETED").contains(visit.status())) {
+                continue;
+            }
+            if (!assistantPatientNames.containsKey(visit.patientId())) {
+                assistantPatientNames.put(visit.patientId(), assistantWorkflow.loadPatientName(visit.appointmentId()));
+            }
+        }
+        Map<java.util.UUID, Integer> assistantSerials = new java.util.HashMap<>();
+        if (queueResult.board() != null && queueResult.board().entries() != null) {
+            for (var entry : queueResult.board().entries()) {
+                assistantSerials.put(entry.appointmentId(), entry.serialNumber());
+            }
+        }
+        var acceptedPatients = symptomPatients.stream()
+                .filter(visit -> !"COMPLETED".equals(visit.status()))
+                .sorted(java.util.Comparator.comparing(
+                        visit -> assistantSerials.get(visit.appointmentId()),
+                        java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())))
+                .toList();
+        model.addAttribute("acceptedPatients", acceptedPatients);
+        model.addAttribute("assistantSerials", assistantSerials);
+        model.addAttribute("assistantPatientNames", assistantPatientNames);
         model.addAttribute("symptomPatients", symptomPatients);
         model.addAttribute("selectedSymptomVisit", selectedVisit);
         model.addAttribute("symptomLines", selectedVisit == null ? List.of()
@@ -106,9 +137,34 @@ public class DashboardController {
         var schedules = assignment.isPresent() ? assistantWorkflow.loadSchedules() : List.<AssistantWorkflowController.ScheduleView>of();
         model.addAttribute("schedules", schedules);
         model.addAttribute("weekdays", java.time.DayOfWeek.values());
-        model.addAttribute("dateWindows", schedules.stream()
-                .filter(window -> window.active() && window.dayOfWeek() == targetDate.getDayOfWeek())
-                .toList());
+        var dayWindows = schedules.stream()
+                .filter(window -> window.active() && window.dayOfWeek() == targetDate.getDayOfWeek()).toList();
+        model.addAttribute("dateWindows", dayWindows);
+        Map<java.util.UUID, List<AssistantWorkflowController.ScheduleView>> openWindows = new java.util.HashMap<>();
+        var pending = appointmentRequests.appointments().stream().filter(visit -> "BOOKED".equals(visit.status())).toList();
+        if (assignment.isPresent() && !pending.isEmpty() && !dayWindows.isEmpty()) {
+            var result = availabilityClient.fetchAvailability(assignment.get().doctorId(), targetDate);
+            if (result != null && result.availability() != null && result.availability().slots() != null) {
+                var slots = result.availability().slots();
+                var now = java.time.ZonedDateTime.now(hospitalZone);
+                for (var visit : pending) {
+                    var windows = dayWindows.stream().filter(window -> slots.stream().anyMatch(slot -> {
+                        var start = java.time.LocalTime.parse(slot.startTime());
+                        var end = java.time.LocalTime.parse(slot.endTime());
+                        boolean ownFutureSlot = slot.startTime().equals(visit.startTime())
+                                && slot.endTime().equals(visit.endTime())
+                                && targetDate.atTime(start).atZone(hospitalZone).isAfter(now);
+                        return !start.isBefore(window.startTime()) && !end.isAfter(window.endTime())
+                                && (slot.selectable() || ownFutureSlot);
+                    })).toList();
+                    openWindows.put(visit.appointmentId(), windows);
+                }
+            } else {
+                model.addAttribute("scheduleAvailabilityError", "Slot availability is temporarily unavailable.");
+                pending.forEach(visit -> openWindows.put(visit.appointmentId(), List.of()));
+            }
+        }
+        model.addAttribute("openWindows", openWindows);
         model.addAttribute("queueBoard", queueResult.board());
         model.addAttribute("queueError", queueResult.errorMessage());
         return "assistant/dashboard";
@@ -143,7 +199,7 @@ public class DashboardController {
         return "admin/dashboard";
     }
 
-    @GetMapping("/access-denied")
+    @RequestMapping("/access-denied")
     public String accessDenied(HttpServletResponse response) {
         response.setStatus(HttpStatus.FORBIDDEN.value());
         return "auth/access-denied";
