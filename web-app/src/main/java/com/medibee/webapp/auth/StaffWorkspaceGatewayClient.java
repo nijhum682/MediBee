@@ -9,7 +9,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import com.medibee.webapp.common.CacheConfig;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
@@ -70,6 +72,11 @@ public class StaffWorkspaceGatewayClient {
         this.client = RestClient.builder().baseUrl(gatewayUrl).requestFactory(factory).build();
     }
 
+    @Cacheable(
+            cacheNames = CacheConfig.STAFF_ASSIGNMENT,
+            key = "#accessToken",
+            condition = "#accessToken != null && !#accessToken.isBlank()",
+            unless = "#result == null")
     public Optional<MyAssignmentView> fetchMyAssignment(String accessToken) {
         if (accessToken == null || accessToken.isBlank()) {
             return Optional.empty();
@@ -110,6 +117,11 @@ public class StaffWorkspaceGatewayClient {
         }
     }
 
+    @Cacheable(
+            cacheNames = CacheConfig.PATIENT_NAME,
+            key = "#patientId",
+            condition = "#patientId != null",
+            unless = "#result == null")
     public String fetchPatientName(AuthenticatedUser doctor, UUID patientId) {
         if (doctor == null || doctor.accessToken() == null || patientId == null) return null;
         try {
