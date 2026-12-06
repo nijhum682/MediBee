@@ -56,6 +56,7 @@ public class SecurityConfig {
                                 "/css/**",
                                 "/images/**",
                                 "/actuator/health",
+                                "/actuator/prometheus",
                                 "/system",
                                 "/access-denied")
                         .permitAll()
